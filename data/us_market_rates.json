@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "symbols": {
+    "QQQ": {
+      "symbol": "QQQ",
+      "source": "Yahoo Finance (yfinance)",
+      "fetched_at": "2026-12-18T17:23:31.564747+00:00",
+      "spot": 676.6400146484375,
+      "spot_date": "2026-12-18",
+      "ttm_cash_dividend": 3.091,
+      "ttm_dividend_yield": 0.004568160222693886,
+      "continuous_dividend_yield": 0.0045577578465671245,
+      "dividend_frequency": "quarterly",
+      "payment_count": 4,
+      "recent_payments": [
+        {
+          "date": "2025-12-22",
+          "amount": 0.794
+        },
+        {
+          "date": "2026-03-23",
+          "amount": 0.733
+        },
+        {
+          "date": "2026-06-22",
+          "amount": 0.813
+        },
+        {
+          "date": "2026-09-21",
+          "amount": 0.751
+        }
+      ],
+      "next_ex_div_date": "2026-12-21",
+      "next_ex_div_estimated": true,
+      "reported_yield": 0.0047
+    },
+    "ORCL": {
+      "symbol": "ORCL",
+      "source": "Yahoo Finance (yfinance)",
+      "fetched_at": "2026-12-18T17:21:49.335433+00:00",
+      "spot": 120.68000030517578,
+      "spot_date": "2026-12-18",
+      "ttm_cash_dividend": 2.0,
+      "ttm_dividend_yield": 0.016572754349870704,
+      "continuous_dividend_yield": 0.016436924913964358,
+      "dividend_frequency": "quarterly",
+      "payment_count": 4,
+      "recent_payments": [
+        {
+          "date": "2026-01-09",
+          "amount": 0.5
+        },
+        {
+          "date": "2026-04-09",
+          "amount": 0.5
+        },
+        {
+          "date": "2026-07-10",
+          "amount": 0.5
+        },
+        {
+          "date": "2026-10-09",
+          "amount": 0.5
+        }
+      ],
+      "next_ex_div_date": "2027-01-08",
+      "next_ex_div_estimated": false,
+      "reported_yield": null
+    },
+    "SOXX": {
+      "symbol": "SOXX",
+      "source": "Yahoo Finance (yfinance)",
+      "fetched_at": "2026-12-18T17:23:41.463130+00:00",
+      "spot": 148.29339599609375,
+      "spot_date": "2026-12-18",
+      "ttm_cash_dividend": 0.469999,
+      "ttm_dividend_yield": 0.0031693859112403118,
+      "continuous_dividend_yield": 0.003164373994719285,
+      "dividend_frequency": "quarterly",
+      "payment_count": 4,
+      "recent_payments": [
+        {
+          "date": "2026-03-17",
+          "amount": 0.069333
+        },
+        {
+          "date": "2026-06-15",
+          "amount": 0.094333
+        },
+        {
+          "date": "2026-09-15",
+          "amount": 0.108333
+        },
+        {
+          "date": "2026-12-15",
+          "amount": 0.198
+        }
+      ],
+      "next_ex_div_date": "2027-03-16",
+      "next_ex_div_estimated": true,
+      "reported_yield": 0.003
+    },
+    "NVDA": {
+      "symbol": "NVDA",
+      "source": "Yahoo Finance (yfinance)",
+      "fetched_at": "2026-12-20T13:42:22.863631+00:00",
+      "spot": 141.22000122070312,
+      "spot_date": "2026-12-18",
+      "ttm_cash_dividend": 0.76,
+      "ttm_dividend_yield": 0.005381673937335886,
+      "continuous_dividend_yield": 0.005367244476768879,
+      "dividend_frequency": "quarterly",
+      "payment_count": 4,
+      "recent_payments": [
+        {
+          "date": "2026-03-11",
+          "amount": 0.01
+        },
+        {
+          "date": "2026-06-04",
+          "amount": 0.25
+        },
+        {
+          "date": "2026-09-10",
+          "amount": 0.25
+        },
+        {
+          "date": "2026-12-02",
+          "amount": 0.25
+        }
+      ],
+      "next_ex_div_date": "2027-03-03",
+      "next_ex_div_estimated": true,
+      "reported_yield": null
+    }
+  },
+  "risk_free_curve": {
+    "source": "Yahoo Finance (^IRX)",
+    "fetched_at": "2026-12-20T13:42:21.250675+00:00",
+    "as_of": "2026-12-18",
+    "points": [
+      {
+        "series_id": "^IRX",
+        "label": "3M T-Bill (^IRX)",
+        "tenor_days": 91,
+        "tenor_years": 0.2493150684931507,
+        "nominal_yield": 0.04289999961853028,
+        "continuous_rate": 0.04373338994146388,
+        "as_of": "2026-12-18"
+      }
+    ]
+  }
+}

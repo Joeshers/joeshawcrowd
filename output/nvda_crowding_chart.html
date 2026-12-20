@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NVDA 股价 vs. 多维交易拥挤度交互图</title>
+  <style>
+    :root {
+      --background: #0b1120;
+      --foreground: #e2e8f0;
+      --muted-foreground: #94a3b8;
+      --card: #111a2e;
+      --card-border: #22304a;
+      --border: #334155;
+      --primary: #38bdf8;
+      --primary-foreground: #0b1120;
+      --chart-1: #38bdf8;
+      --chart-2: #2dd4bf;
+      --chart-3: #a78bfa;
+      --chart-4: #c084fc;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--background);
+      color: var(--foreground);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .page-shell {
+      max-width: 1024px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+    }
+    .page-title {
+      margin: 0 0 10px 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--foreground);
+    }
+    .py-1\.5 { padding-top: 6px; padding-bottom: 6px; }
+    .space-y-2 > * + * { margin-top: 8px; }
+    .min-w-0 { min-width: 0; }
+    .flex { display: flex; }
+    .flex-wrap { flex-wrap: wrap; }
+    .inline-flex { display: inline-flex; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .gap-1 { gap: 4px; }
+    .gap-1\.5 { gap: 6px; }
+    .gap-2 { gap: 8px; }
+    .gap-x-3 { column-gap: 12px; }
+    .gap-x-4 { column-gap: 16px; }
+    .gap-y-0\.5 { row-gap: 2px; }
+    .gap-y-1 { row-gap: 4px; }
+    .pb-1\.5 { padding-bottom: 6px; }
+    .pt-0\.5 { padding-top: 4px; }
+    .px-1\.5 { padding-left: 6px; padding-right: 6px; }
+    .px-2 { padding-left: 8px; padding-right: 8px; }
+    .px-2\.5 { padding-left: 10px; padding-right: 10px; }
+    .py-0\.5 { padding-top: 2px; padding-bottom: 2px; }
+    .py-1 { padding-top: 4px; padding-bottom: 4px; }
+    .border { border: 1px solid var(--border); }
+    .border-b { border-bottom: 1px solid var(--card-border); }
+    .border-t { border-top: 1px solid var(--card-border); }
+    .border-\[var\(--border\)\] { border-color: var(--border); }
+    .border-\[var\(--card-border\)\] { border-color: var(--card-border); }
+    .border-\[var\(--primary\)\] { border-color: var(--primary); }
+    .border-transparent { border-color: transparent; }
+    .rounded { border-radius: 4px; }
+    .rounded-md { border-radius: 6px; }
+    .rounded-sm { border-radius: 2px; }
+    .bg-transparent { background: transparent; }
+    .bg-\[var\(--card\)\] { background: var(--card); }
+    .bg-\[var\(--primary\)\] { background: var(--primary); }
+    .text-xs { font-size: 12px; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .text-\[var\(--foreground\)\] { color: var(--foreground); }
+    .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+    .text-\[var\(--primary-foreground\)\] { color: var(--primary-foreground); }
+    .text-\[var\(--success\)\] { color: var(--success); }
+    .text-\[var\(--error\)\] { color: var(--error); }
+    .overflow-x-auto { overflow-x: auto; }
+    .whitespace-nowrap { white-space: nowrap; }
+    .w-full { width: 100%; }
+    .w-2\.5 { width: 10px; }
+    .w-3 { width: 12px; }
+    .h-auto { height: auto; }
+    .h-0\.5 { height: 2px; }
+    .h-2\.5 { height: 10px; }
+    .block { display: block; }
+    .inline-block { display: inline-block; }
+    .opacity-40 { opacity: 0.4; }
+    .select-none { user-select: none; }
+    .touch-none { touch-action: none; }
+    .cursor-pointer { cursor: pointer; }
+    .transition-colors { transition: color .15s, background-color .15s, border-color .15s; }
+    button { font: inherit; }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <h1 class="page-title">NVDA 股价 vs. 多维交易拥挤度交互图（2026-10-09 ~ 2026-12-18）</h1>
+    <div class="py-1.5 space-y-2 min-w-0">
+    <!-- Row 1: Single compact control bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)] text-xs">
+      <div class="flex items-center gap-1 overflow-x-auto whitespace-nowrap">
+        <button id="tf-2w" data-tf="2w" class="px-2.5 py-1 rounded-md border border-[var(--border)] transition-colors cursor-pointer">近两周 (12/04–12/18)</button>
+        <button id="tf-60d" data-tf="60d" class="px-2.5 py-1 rounded-md border border-[var(--border)] transition-colors cursor-pointer">近60日 (10/09–12/18)</button>
+      </div>
+      <div id="mode-pills" class="flex items-center gap-1 overflow-x-auto whitespace-nowrap"></div>
+    </div>
+
+    <!-- Row 2: Live hover readout -->
+    <div id="readout" class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-mono tabular-nums min-w-0"></div>
+
+    <!-- Row 3: Dual-track interactive vector SVG -->
+    <div class="w-full min-w-0">
+      <svg id="chart-svg" viewBox="0 0 760 285" class="w-full h-auto block select-none touch-none" aria-label="NVDA stock price and trade crowding chart"></svg>
+    </div>
+
+    <!-- Row 4: Compact dynamic legend -->
+    <div id="legend" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--muted-foreground)] pt-0.5 border-t border-[var(--card-border)]"></div>
+  </div>
+
+  </div>
+
+  <script>
+    const DATA = {
+      two_week: [
+        { date: "2026-12-04", open: 140.05, high: 141.18, low: 136.51, close: 138.81, ret_pct: -7.81, composite: 59.3, opt_call_chase_score: 31.2, comb_pc_vol_ratio: 0.88, nvda_iv_pct: 61.4, m_rr_25d_pct: -4.53, lev_etf_2x_share_pct: 3.54, w65_pca1_pct: 77.1, w65_down_wire_pct: 15.3, w65_up_wire_pct: 13.27, w130_down_wire_pct: 8.51, phase: "P1" },
+        { date: "2026-12-07", open: 129.68, high: 132.46, low: 126.54, close: 130.87, ret_pct: -5.72, composite: 61.0, opt_call_chase_score: 43.1, comb_pc_vol_ratio: 0.76, nvda_iv_pct: 67.3, m_rr_25d_pct: -9.92, lev_etf_2x_share_pct: 3.34, w65_pca1_pct: 78.2, w65_down_wire_pct: 15.63, w65_up_wire_pct: 16.48, w130_down_wire_pct: 9.22, phase: "P1" },
+        { date: "2026-12-08", open: 130.77, high: 132.93, low: 128.75, close: 129.86, ret_pct: -0.77, composite: 65.4, opt_call_chase_score: 58.7, comb_pc_vol_ratio: 0.60, nvda_iv_pct: 68.1, m_rr_25d_pct: -6.56, lev_etf_2x_share_pct: 3.55, w65_pca1_pct: 76.8, w65_down_wire_pct: 16.13, w65_up_wire_pct: 11.06, w130_down_wire_pct: 16.12, phase: "P1" },
+        { date: "2026-12-09", open: 129.96, high: 134.39, low: 128.76, close: 132.82, ret_pct: 2.28, composite: 72.0, opt_call_chase_score: 67.1, comb_pc_vol_ratio: 0.52, nvda_iv_pct: 67.8, m_rr_25d_pct: -5.31, lev_etf_2x_share_pct: 5.03, w65_pca1_pct: 77.1, w65_down_wire_pct: 17.22, w65_up_wire_pct: 11.24, w130_down_wire_pct: 16.13, phase: "P1" },
+        { date: "2026-12-10", open: 130.74, high: 132.89, low: 125.08, close: 125.57, ret_pct: -5.46, composite: 69.2, opt_call_chase_score: 70.5, comb_pc_vol_ratio: 0.48, nvda_iv_pct: 63.5, m_rr_25d_pct: -5.55, lev_etf_2x_share_pct: 4.00, w65_pca1_pct: 75.0, w65_down_wire_pct: 18.14, w65_up_wire_pct: 12.22, w130_down_wire_pct: 17.53, phase: "P2" },
+        { date: "2026-12-11", open: 125.35, high: 128.92, low: 123.88, close: 127.53, ret_pct: 1.56, composite: 65.8, opt_call_chase_score: 87.4, comb_pc_vol_ratio: 0.31, nvda_iv_pct: 59.5, m_rr_25d_pct: -5.55, lev_etf_2x_share_pct: 3.58, w65_pca1_pct: 68.8, w65_down_wire_pct: 20.26, w65_up_wire_pct: 12.71, w130_down_wire_pct: 17.76, phase: "P2" },
+        { date: "2026-12-14", open: 127.31, high: 129.67, low: 123.54, close: 123.62, ret_pct: -3.07, composite: 64.4, opt_call_chase_score: 89.3, comb_pc_vol_ratio: 0.29, nvda_iv_pct: 57.9, m_rr_25d_pct: -3.88, lev_etf_2x_share_pct: 4.20, w65_pca1_pct: 68.4, w65_down_wire_pct: 15.88, w65_up_wire_pct: 15.42, w130_down_wire_pct: 17.81, phase: "P2" },
+        { date: "2026-12-15", open: 123.14, high: 123.57, low: 119.11, close: 119.22, ret_pct: -3.56, composite: 61.9, opt_call_chase_score: 88.4, comb_pc_vol_ratio: 0.30, nvda_iv_pct: 60.5, m_rr_25d_pct: -4.48, lev_etf_2x_share_pct: 3.18, w65_pca1_pct: 70.3, w65_down_wire_pct: 15.33, w65_up_wire_pct: 15.34, w130_down_wire_pct: 18.30, phase: "P2" },
+        { date: "2026-12-16", open: 121.57, high: 124.44, low: 118.25, close: 123.28, ret_pct: 3.41, composite: 64.4, opt_call_chase_score: 100.0, comb_pc_vol_ratio: 0.18, nvda_iv_pct: 61.8, m_rr_25d_pct: -6.03, lev_etf_2x_share_pct: 3.58, w65_pca1_pct: 68.8, w65_down_wire_pct: 15.81, w65_up_wire_pct: 14.89, w130_down_wire_pct: 18.86, phase: "P2" },
+        { date: "2026-12-17", open: 130.41, high: 138.46, low: 130.35, close: 137.77, ret_pct: 11.75, composite: 72.2, opt_call_chase_score: 88.9, comb_pc_vol_ratio: 0.29, nvda_iv_pct: 56.2, m_rr_25d_pct: -9.00, lev_etf_2x_share_pct: 5.33, w65_pca1_pct: 80.9, w65_down_wire_pct: 11.36, w65_up_wire_pct: 17.37, w130_down_wire_pct: 17.83, phase: "P3" },
+        { date: "2026-12-18", open: 137.69, high: 141.72, low: 134.57, close: 141.22, ret_pct: 2.50, composite: 63.6, opt_call_chase_score: 68.4, comb_pc_vol_ratio: 0.50, nvda_iv_pct: 51.1, m_rr_25d_pct: -9.25, lev_etf_2x_share_pct: 3.31, w65_pca1_pct: 81.1, w65_down_wire_pct: 12.48, w65_up_wire_pct: 17.09, w130_down_wire_pct: 18.94, phase: "P3" }
+      ],
+      sixty_day: [
+        { date: "2026-10-09", close: 228.91, pct_2nd_order: 8.1, pct_3rd_order_down: 13.7, gap_pp: 5.7, down_nvda_wire_pct: 9.16, pca1_pct: 63.9 },
+        { date: "2026-10-12", close: 225.96, pct_2nd_order: 18.7, pct_3rd_order_down: 29.0, gap_pp: 10.3, down_nvda_wire_pct: 12.08, pca1_pct: 67.2 },
+        { date: "2026-10-13", close: 228.16, pct_2nd_order: 21.6, pct_3rd_order_down: 32.8, gap_pp: 11.2, down_nvda_wire_pct: 11.95, pca1_pct: 68.7 },
+        { date: "2026-10-14", close: 220.95, pct_2nd_order: 49.7, pct_3rd_order_down: 44.9, gap_pp: -4.8, down_nvda_wire_pct: 13.68, pca1_pct: 72.3 },
+        { date: "2026-10-15", close: 216.88, pct_2nd_order: 76.0, pct_3rd_order_down: 69.3, gap_pp: -6.7, down_nvda_wire_pct: 15.91, pca1_pct: 75.9 },
+        { date: "2026-10-16", close: 213.79, pct_2nd_order: 51.3, pct_3rd_order_down: 80.7, gap_pp: 29.3, down_nvda_wire_pct: 15.87, pca1_pct: 74.3 },
+        { date: "2026-10-19", close: 216.74, pct_2nd_order: 61.2, pct_3rd_order_down: 76.6, gap_pp: 15.5, down_nvda_wire_pct: 16.60, pca1_pct: 75.7 },
+        { date: "2026-10-20", close: 216.12, pct_2nd_order: 72.4, pct_3rd_order_down: 70.5, gap_pp: -1.9, down_nvda_wire_pct: 16.32, pca1_pct: 76.7 },
+        { date: "2026-10-21", close: 221.62, pct_2nd_order: 67.0, pct_3rd_order_down: 64.6, gap_pp: -2.4, down_nvda_wire_pct: 15.86, pca1_pct: 76.4 },
+        { date: "2026-10-22", close: 211.87, pct_2nd_order: 83.5, pct_3rd_order_down: 75.4, gap_pp: -8.2, down_nvda_wire_pct: 15.64, pca1_pct: 77.9 },
+        { date: "2026-10-23", close: 210.62, pct_2nd_order: 83.6, pct_3rd_order_down: 75.2, gap_pp: -8.5, down_nvda_wire_pct: 15.80, pca1_pct: 78.2 },
+        { date: "2026-10-26", close: 215.66, pct_2nd_order: 80.4, pct_3rd_order_down: 68.4, gap_pp: -12.0, down_nvda_wire_pct: 15.35, pca1_pct: 78.1 },
+        { date: "2026-10-27", close: 217.59, pct_2nd_order: 76.6, pct_3rd_order_down: 64.7, gap_pp: -12.0, down_nvda_wire_pct: 15.61, pca1_pct: 77.6 },
+        { date: "2026-10-28", close: 215.04, pct_2nd_order: 55.9, pct_3rd_order_down: 70.8, gap_pp: 14.9, down_nvda_wire_pct: 15.51, pca1_pct: 76.4 },
+        { date: "2026-10-29", close: 213.32, pct_2nd_order: 37.4, pct_3rd_order_down: 49.5, gap_pp: 12.0, down_nvda_wire_pct: 12.40, pca1_pct: 75.2 },
+        { date: "2026-10-30", close: 204.31, pct_2nd_order: 91.8, pct_3rd_order_down: 70.8, gap_pp: -21.0, down_nvda_wire_pct: 12.28, pca1_pct: 80.2 },
+        { date: "2026-11-02", close: 201.74, pct_2nd_order: 91.1, pct_3rd_order_down: 68.3, gap_pp: -22.7, down_nvda_wire_pct: 11.93, pca1_pct: 79.8 },
+        { date: "2026-11-03", close: 206.36, pct_2nd_order: 89.6, pct_3rd_order_down: 64.3, gap_pp: -25.3, down_nvda_wire_pct: 11.58, pca1_pct: 79.8 },
+        { date: "2026-11-04", close: 199.81, pct_2nd_order: 42.2, pct_3rd_order_down: 65.5, gap_pp: 23.3, down_nvda_wire_pct: 12.85, pca1_pct: 75.6 },
+        { date: "2026-11-05", close: 181.31, pct_2nd_order: 99.8, pct_3rd_order_down: 80.2, gap_pp: -19.6, down_nvda_wire_pct: 14.88, pca1_pct: 81.0 },
+        { date: "2026-11-06", close: 186.34, pct_2nd_order: 96.1, pct_3rd_order_down: 62.4, gap_pp: -33.7, down_nvda_wire_pct: 13.36, pca1_pct: 80.1 },
+        { date: "2026-11-09", close: 178.38, pct_2nd_order: 37.5, pct_3rd_order_down: 53.0, gap_pp: 15.5, down_nvda_wire_pct: 12.88, pca1_pct: 75.8 },
+        { date: "2026-11-10", close: 168.62, pct_2nd_order: 29.3, pct_3rd_order_down: 47.9, gap_pp: 18.6, down_nvda_wire_pct: 12.25, pca1_pct: 74.3 },
+        { date: "2026-11-11", close: 173.45, pct_2nd_order: 28.7, pct_3rd_order_down: 47.9, gap_pp: 19.2, down_nvda_wire_pct: 12.41, pca1_pct: 74.0 },
+        { date: "2026-11-12", close: 165.92, pct_2nd_order: 16.0, pct_3rd_order_down: 34.6, gap_pp: 18.6, down_nvda_wire_pct: 10.72, pca1_pct: 70.9 },
+        { date: "2026-11-13", close: 162.59, pct_2nd_order: 11.2, pct_3rd_order_down: 37.1, gap_pp: 25.9, down_nvda_wire_pct: 11.13, pca1_pct: 69.8 },
+        { date: "2026-11-16", close: 155.89, pct_2nd_order: 11.7, pct_3rd_order_down: 34.2, gap_pp: 22.5, down_nvda_wire_pct: 10.74, pca1_pct: 70.0 },
+        { date: "2026-11-17", close: 155.21, pct_2nd_order: 9.2, pct_3rd_order_down: 33.6, gap_pp: 24.5, down_nvda_wire_pct: 10.90, pca1_pct: 69.6 },
+        { date: "2026-11-18", close: 150.72, pct_2nd_order: 14.1, pct_3rd_order_down: 35.6, gap_pp: 21.5, down_nvda_wire_pct: 10.32, pca1_pct: 70.9 },
+        { date: "2026-11-19", close: 145.75, pct_2nd_order: 3.0, pct_3rd_order_down: 11.2, gap_pp: 8.2, down_nvda_wire_pct: 8.14, pca1_pct: 66.4 },
+        { date: "2026-11-20", close: 125.33, pct_2nd_order: 2.6, pct_3rd_order_down: 22.0, gap_pp: 19.3, down_nvda_wire_pct: 9.32, pca1_pct: 66.5 },
+        { date: "2026-11-23", close: 164.79, pct_2nd_order: 20.0, pct_3rd_order_down: 0.7, gap_pp: -19.3, down_nvda_wire_pct: 3.72, pca1_pct: 70.7 },
+        { date: "2026-11-24", close: 155.13, pct_2nd_order: 28.8, pct_3rd_order_down: 3.3, gap_pp: -25.5, down_nvda_wire_pct: 5.93, pca1_pct: 71.9 },
+        { date: "2026-11-25", close: 149.06, pct_2nd_order: 44.6, pct_3rd_order_down: 10.2, gap_pp: -34.3, down_nvda_wire_pct: 6.81, pca1_pct: 75.3 },
+        { date: "2026-11-27", close: 150.25, pct_2nd_order: 67.4, pct_3rd_order_down: 15.1, gap_pp: -52.3, down_nvda_wire_pct: 6.89, pca1_pct: 77.1 },
+        { date: "2026-11-30", close: 152.31, pct_2nd_order: 61.0, pct_3rd_order_down: 16.1, gap_pp: -45.0, down_nvda_wire_pct: 6.97, pca1_pct: 76.9 },
+        { date: "2026-12-01", close: 156.42, pct_2nd_order: 59.0, pct_3rd_order_down: 13.1, gap_pp: -45.9, down_nvda_wire_pct: 7.75, pca1_pct: 76.2 },
+        { date: "2026-12-02", close: 151.72, pct_2nd_order: 67.8, pct_3rd_order_down: 14.5, gap_pp: -53.3, down_nvda_wire_pct: 7.73, pca1_pct: 76.7 },
+        { date: "2026-12-03", close: 150.57, pct_2nd_order: 59.2, pct_3rd_order_down: 14.4, gap_pp: -44.9, down_nvda_wire_pct: 7.71, pca1_pct: 75.9 },
+        { date: "2026-12-04", close: 138.81, pct_2nd_order: 87.4, pct_3rd_order_down: 24.5, gap_pp: -63.0, down_nvda_wire_pct: 8.51, pca1_pct: 78.1 },
+        { date: "2026-12-07", close: 130.87, pct_2nd_order: 82.2, pct_3rd_order_down: 27.9, gap_pp: -54.3, down_nvda_wire_pct: 9.22, pca1_pct: 77.0 },
+        { date: "2026-12-08", close: 129.86, pct_2nd_order: 73.2, pct_3rd_order_down: 85.8, gap_pp: 12.6, down_nvda_wire_pct: 16.12, pca1_pct: 76.9 },
+        { date: "2026-12-09", close: 132.82, pct_2nd_order: 69.4, pct_3rd_order_down: 85.8, gap_pp: 16.4, down_nvda_wire_pct: 16.13, pca1_pct: 77.2 },
+        { date: "2026-12-10", close: 125.57, pct_2nd_order: 26.0, pct_3rd_order_down: 75.9, gap_pp: 49.9, down_nvda_wire_pct: 17.53, pca1_pct: 71.9 },
+        { date: "2026-12-11", close: 127.53, pct_2nd_order: 26.2, pct_3rd_order_down: 77.3, gap_pp: 51.1, down_nvda_wire_pct: 17.76, pca1_pct: 71.7 },
+        { date: "2026-12-14", close: 123.62, pct_2nd_order: 40.5, pct_3rd_order_down: 77.3, gap_pp: 36.7, down_nvda_wire_pct: 17.81, pca1_pct: 73.1 },
+        { date: "2026-12-15", close: 119.22, pct_2nd_order: 36.7, pct_3rd_order_down: 89.4, gap_pp: 52.7, down_nvda_wire_pct: 18.30, pca1_pct: 72.4 },
+        { date: "2026-12-16", close: 123.28, pct_2nd_order: 36.7, pct_3rd_order_down: 83.8, gap_pp: 47.0, down_nvda_wire_pct: 18.86, pca1_pct: 72.5 },
+        { date: "2026-12-17", close: 137.77, pct_2nd_order: 87.5, pct_3rd_order_down: 71.5, gap_pp: -16.0, down_nvda_wire_pct: 17.83, pca1_pct: 77.5 },
+        { date: "2026-12-18", close: 141.22, pct_2nd_order: 42.1, pct_3rd_order_down: 64.2, gap_pp: 22.1, down_nvda_wire_pct: 18.94, pca1_pct: 73.3 }
+      ],
+      levels: { call_wall: 150.0, gamma_pin: 140.0, max_pain: 130.0, zero_gamma_flip: 124.06, low_52w: 118.25 }
+    };
+
+    const MODES = {
+      "2w": [
+        { id: "composite", label: "综合拥挤度" },
+        { id: "tensor", label: "张量翻多(W=65)" },
+        { id: "options", label: "期权IV与P/C" }
+      ],
+      "60d": [
+        { id: "pct", label: "高阶张量 vs 二阶PCA分位" },
+        { id: "raw", label: "张量导线份额 vs PCA1" }
+      ]
+    };
+
+    const PHASE_LABEL = { P1: "P1 破位去杠杆", P2: "P2 出清抄底", P3: "P3 V型逼空" };
+    let state = { tf: "2w", mode: "composite", idx: DATA.two_week.length - 1 };
+
+    const svg = document.getElementById("chart-svg");
+    const readoutEl = document.getElementById("readout");
+    const legendEl = document.getElementById("legend");
+    const pillsEl = document.getElementById("mode-pills");
+    const btn2w = document.getElementById("tf-2w");
+    const btn60d = document.getElementById("tf-60d");
+
+    const PAD_L = 46, PAD_R = 16;
+    const W = 760, PLOT_W = W - PAD_L - PAD_R;
+    const Y_TOP_0 = 14, Y_TOP_1 = 132;
+    const Y_BOT_0 = 156, Y_BOT_1 = 258;
+
+    function el(tag, attrs = {}, text = null) {
+      const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+      if (text !== null) node.textContent = text;
+      return node;
+    }
+
+    function rows() { return state.tf === "2w" ? DATA.two_week : DATA.sixty_day; }
+    function xAt(i, n) { return n <= 1 ? PAD_L + PLOT_W / 2 : PAD_L + (i / (n - 1)) * PLOT_W; }
+    function yMap(v, vmin, vmax, y0, y1) {
+      const r = vmax === vmin ? 0.5 : (v - vmin) / (vmax - vmin);
+      return y1 - r * (y1 - y0);
+    }
+
+    function linePath(arr, yfn, n) {
+      return arr.map((v, i) => `${i === 0 ? "M" : "L"}${xAt(i, n).toFixed(1)},${yfn(v).toFixed(1)}`).join(" ");
+    }
+
+    function renderControls() {
+      const activeTfCls = "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent font-medium";
+      const idleTfCls = "bg-transparent text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]";
+      btn2w.className = `px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${state.tf === "2w" ? activeTfCls : idleTfCls}`;
+      btn60d.className = `px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${state.tf === "60d" ? activeTfCls : idleTfCls}`;
+
+      pillsEl.innerHTML = "";
+      for (const m of MODES[state.tf]) {
+        const b = document.createElement("button");
+        b.textContent = m.label;
+        const active = state.mode === m.id;
+        b.className = `px-2 py-1 rounded-md border transition-colors cursor-pointer ${
+          active
+            ? "bg-[var(--card)] text-[var(--foreground)] border-[var(--primary)] font-medium"
+            : "bg-transparent text-[var(--muted-foreground)] border-[var(--card-border)] hover:text-[var(--foreground)]"
+        }`;
+        b.onclick = () => { state.mode = m.id; renderAll(); };
+        pillsEl.appendChild(b);
+      }
+    }
+
+    function activeSeriesConfig() {
+      if (state.tf === "2w") {
+        if (state.mode === "composite") {
+          return {
+            ymin: 45, ymax: 82, ticks: [50, 65, 80], fmt: v => `${v.toFixed(0)}`,
+            series: [
+              { key: "composite", label: "每日综合拥挤度 (0–100)", color: "var(--chart-1)", width: 2.3, dash: "" },
+              { key: "w65_pca1_pct", label: "W=65 PCA1 共振 (%)", color: "var(--chart-2)", width: 1.7, dash: "5 3" }
+            ]
+          };
+        }
+        if (state.mode === "tensor") {
+          return {
+            ymin: 10, ymax: 22, ticks: [10, 16, 22], fmt: v => `${v.toFixed(0)}%`,
+            series: [
+              { key: "w65_down_wire_pct", label: "W=65 下行共爆仓导线 %", color: "var(--error)", width: 2.2, dash: "" },
+              { key: "w65_up_wire_pct", label: "W=65 上行逼空导线 %", color: "var(--success)", width: 2.2, dash: "" },
+              { key: "w130_down_wire_pct", label: "W=130 下行导线(含12-07)", color: "var(--chart-3)", width: 1.4, dash: "4 3" }
+            ]
+          };
+        }
+        return {
+          ymin: 25, ymax: 105, ticks: [30, 65, 100], fmt: v => `${v.toFixed(0)}`,
+          series: [
+            { key: "opt_call_chase_score", label: "追Call强度 (P/C反转 0–100)", color: "var(--warning)", width: 2.2, dash: "" },
+            { key: "nvda_iv_pct", label: "TWS NVDA IV (%)", color: "var(--chart-4)", width: 2.0, dash: "5 3" }
+          ]
+        };
+      }
+      if (state.mode === "pct") {
+        return {
+          ymin: 0, ymax: 100, ticks: [0, 50, 100], fmt: v => `${v.toFixed(0)}%`, fillGap: true,
+          series: [
+            { key: "pct_3rd_order_down", label: "三阶下行张量分位 (%)", color: "var(--chart-2)", width: 2.1, dash: "" },
+            { key: "pct_2nd_order", label: "二阶 PCA/相关性分位 (%)", color: "var(--warning)", width: 1.7, dash: "5 3" }
+          ]
+        };
+      }
+      return {
+        ymin: 0, ymax: 85, ticks: [0, 40, 80], fmt: v => `${v.toFixed(0)}%`,
+        series: [
+          { key: "pca1_pct", label: "二阶 PCA1 占比 (%)", color: "var(--warning)", width: 1.8, dash: "5 3" },
+          { key: "down_nvda_wire_pct", label: "W=130 下行导线份额 (%)", color: "var(--chart-2)", width: 2.1, dash: "" }
+        ]
+      };
+    }
+
+    function renderReadout(r) {
+      const retCls = (r.ret_pct ?? 0) >= 0 ? "text-[var(--success)]" : "text-[var(--error)]";
+      if (state.tf === "2w") {
+        const sign = r.ret_pct >= 0 ? "+" : "";
+        let extra = "";
+        if (state.mode === "composite") {
+          extra = `<span style="color:var(--chart-1)">综合 ${r.composite.toFixed(1)}</span>` +
+                  `<span style="color:var(--chart-2)">W65 PCA1 ${r.w65_pca1_pct.toFixed(1)}%</span>` +
+                  `<span class="text-[var(--muted-foreground)]">2xETF ${r.lev_etf_2x_share_pct.toFixed(2)}%</span>`;
+        } else if (state.mode === "tensor") {
+          extra = `<span style="color:var(--error)">下行导线 ${r.w65_down_wire_pct.toFixed(2)}%</span>` +
+                  `<span style="color:var(--success)">上行导线 ${r.w65_up_wire_pct.toFixed(2)}%</span>` +
+                  `<span style="color:var(--chart-3)">W130 ${r.w130_down_wire_pct.toFixed(2)}%</span>`;
+        } else {
+          extra = `<span style="color:var(--warning)">P/C ${r.comb_pc_vol_ratio.toFixed(2)} (追Call ${r.opt_call_chase_score.toFixed(0)})</span>` +
+                  `<span style="color:var(--chart-4)">IV ${r.nvda_iv_pct.toFixed(1)}%</span>` +
+                  `<span class="text-[var(--muted-foreground)]">25dRR ${r.m_rr_25d_pct.toFixed(2)}%</span>`;
+        }
+        readoutEl.innerHTML =
+          `<span class="font-semibold text-[var(--foreground)]">${r.date.slice(5)}</span>` +
+          `<span class="text-[var(--foreground)]">$${r.close.toFixed(2)} <span class="${retCls}">${sign}${r.ret_pct.toFixed(2)}%</span></span>` +
+          `<span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--card-border)] text-[var(--muted-foreground)]">${PHASE_LABEL[r.phase]}</span>` +
+          extra;
+      } else {
+        const gSign = r.gap_pp >= 0 ? "+" : "";
+        const gColor = r.gap_pp >= 15 ? "var(--chart-2)" : "var(--muted-foreground)";
+        readoutEl.innerHTML =
+          `<span class="font-semibold text-[var(--foreground)]">${r.date}</span>` +
+          `<span class="text-[var(--foreground)]">$${r.close.toFixed(2)}</span>` +
+          `<span style="color:var(--chart-2)">三阶 ${r.pct_3rd_order_down.toFixed(1)}%</span>` +
+          `<span style="color:var(--warning)">二阶 ${r.pct_2nd_order.toFixed(1)}%</span>` +
+          `<span style="color:${gColor}">Gap ${gSign}${r.gap_pp.toFixed(1)}pp</span>` +
+          `<span class="text-[var(--muted-foreground)]">导线 ${r.down_nvda_wire_pct.toFixed(2)}%</span>`;
+      }
+    }
+
+    function renderLegend(cfg) {
+      const items = [
+        `<span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 inline-block" style="background:var(--foreground)"></span>NVDA 股价 (上轨)</span>`,
+        ...cfg.series.map(s => `<span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 inline-block" style="background:${s.color}"></span>${s.label}</span>`)
+      ];
+      if (state.tf === "2w") {
+        items.push(`<span class="inline-flex items-center gap-1.5"><span class="w-3 border-t border-dashed inline-block" style="border-color:var(--success)"></span>$140 +GEX</span>`);
+        items.push(`<span class="inline-flex items-center gap-1.5"><span class="w-3 border-t border-dashed inline-block" style="border-color:var(--warning)"></span>$124.1 Flip</span>`);
+      } else if (cfg.fillGap) {
+        items.push(`<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 inline-block rounded-sm opacity-40" style="background:var(--chart-2)"></span>高阶溢价 Gap&gt;0</span>`);
+      }
+      legendEl.innerHTML = items.join("");
+    }
+
+    function renderChart() {
+      svg.innerHTML = "";
+      const data = rows();
+      const n = data.length;
+      if (state.idx >= n) state.idx = n - 1;
+      const cfg = activeSeriesConfig();
+
+      // Price bounds
+      let pMin, pMax, pTicks;
+      if (state.tf === "2w") {
+        pMin = 115; pMax = 146; pTicks = [118, 130, 142];
+      } else {
+        pMin = 110; pMax = 240; pTicks = [120, 175, 230];
+      }
+      const yp = v => yMap(v, pMin, pMax, Y_TOP_0, Y_TOP_1);
+      const yb = v => yMap(v, cfg.ymin, cfg.ymax, Y_BOT_0, Y_BOT_1);
+
+      // Phase background bands (2w) or 2w highlight band (60d)
+      if (state.tf === "2w") {
+        const bands = [
+          { i0: 0, i1: 3.5, col: "var(--error)" },
+          { i0: 3.5, i1: 8.5, col: "var(--warning)" },
+          { i0: 8.5, i1: 10, col: "var(--success)" }
+        ];
+        bands.forEach(b => {
+          const x0 = b.i0 === 0 ? PAD_L : xAt(b.i0, n);
+          const x1 = b.i1 === n - 1 ? PAD_L + PLOT_W : xAt(b.i1, n);
+          svg.appendChild(el("rect", { x: x0, y: Y_TOP_0, width: x1 - x0, height: Y_BOT_1 - Y_TOP_0, fill: b.col, "fill-opacity": 0.05 }));
+        });
+      } else {
+        const iStart = data.findIndex(d => d.date === "2026-12-04");
+        if (iStart >= 0) {
+          const x0 = xAt(iStart, n);
+          svg.appendChild(el("rect", { x: x0, y: Y_TOP_0, width: (PAD_L + PLOT_W) - x0, height: Y_BOT_1 - Y_TOP_0, fill: "var(--chart-1)", "fill-opacity": 0.07 }));
+        }
+      }
+
+      // Horizontal grids & Y labels
+      pTicks.forEach(tv => {
+        const yy = yp(tv);
+        svg.appendChild(el("line", { x1: PAD_L, x2: PAD_L + PLOT_W, y1: yy, y2: yy, stroke: "var(--card-border)", "stroke-dasharray": "3 3" }));
+        svg.appendChild(el("text", { x: PAD_L - 6, y: yy + 4, "text-anchor": "end", fill: "var(--muted-foreground)", "font-size": 12 }, `$${tv}`));
+      });
+      cfg.ticks.forEach(tv => {
+        const yy = yb(tv);
+        svg.appendChild(el("line", { x1: PAD_L, x2: PAD_L + PLOT_W, y1: yy, y2: yy, stroke: "var(--card-border)", "stroke-dasharray": "3 3" }));
+        svg.appendChild(el("text", { x: PAD_L - 6, y: yy + 4, "text-anchor": "end", fill: "var(--muted-foreground)", "font-size": 12 }, cfg.fmt(tv)));
+      });
+
+      // Track divider line
+      svg.appendChild(el("line", { x1: PAD_L, x2: PAD_L + PLOT_W, y1: (Y_TOP_1 + Y_BOT_0) / 2, y2: (Y_TOP_1 + Y_BOT_0) / 2, stroke: "var(--border)" }));
+
+      // Reference GEX lines in 2w view
+      if (state.tf === "2w") {
+        svg.appendChild(el("line", { x1: PAD_L, x2: PAD_L + PLOT_W, y1: yp(140), y2: yp(140), stroke: "var(--success)", "stroke-dasharray": "4 3", "stroke-opacity": 0.7 }));
+        svg.appendChild(el("line", { x1: PAD_L, x2: PAD_L + PLOT_W, y1: yp(124.06), y2: yp(124.06), stroke: "var(--warning)", "stroke-dasharray": "4 3", "stroke-opacity": 0.7 }));
+        // OHLC range whiskers
+        data.forEach((d, i) => {
+          const xx = xAt(i, n);
+          const col = d.close >= d.open ? "var(--success)" : "var(--error)";
+          svg.appendChild(el("line", { x1: xx, x2: xx, y1: yp(d.low), y2: yp(d.high), stroke: col, "stroke-width": 2, "stroke-opacity": 0.55 }));
+        });
+      }
+
+      // Upper price path
+      svg.appendChild(el("path", { d: linePath(data.map(d => d.close), yp, n), fill: "none", stroke: "var(--foreground)", "stroke-width": 2.2 }));
+
+      // Gap fill polygon in 60d pct mode
+      if (state.tf === "60d" && cfg.fillGap) {
+        const upper = data.map((d, i) => `${xAt(i, n).toFixed(1)},${yb(Math.max(d.pct_3rd_order_down, d.pct_2nd_order)).toFixed(1)}`);
+        const lower = [...data].reverse().map((d, revI) => {
+          const i = n - 1 - revI;
+          return `${xAt(i, n).toFixed(1)},${yb(d.pct_2nd_order).toFixed(1)}`;
+        });
+        svg.appendChild(el("polygon", { points: upper.concat(lower).join(" "), fill: "var(--chart-2)", "fill-opacity": 0.16 }));
+      }
+
+      // Lower crowding paths
+      cfg.series.forEach(s => {
+        const attrs = { d: linePath(data.map(d => d[s.key]), yb, n), fill: "none", stroke: s.color, "stroke-width": s.width };
+        if (s.dash) attrs["stroke-dasharray"] = s.dash;
+        svg.appendChild(el("path", attrs));
+      });
+
+      // X-axis date labels (keep >= 12px and sparse to avoid crowding)
+      const labelIdx = state.tf === "2w" ? [0, 2, 4, 6, 8, 10] : [0, 12, 24, 36, n - 1];
+      labelIdx.forEach(i => {
+        if (i >= 0 && i < n) {
+          svg.appendChild(el("text", { x: xAt(i, n), y: 278, "text-anchor": i === 0 ? "start" : i === n - 1 ? "end" : "middle", fill: "var(--muted-foreground)", "font-size": 12 }, data[i].date.slice(5)));
+        }
+      });
+
+      // Crosshair & active dots
+      const cx = xAt(state.idx, n);
+      const active = data[state.idx];
+      svg.appendChild(el("line", { x1: cx, x2: cx, y1: Y_TOP_0, y2: Y_BOT_1, stroke: "var(--primary)", "stroke-width": 1.2, "stroke-dasharray": "3 2", "stroke-opacity": 0.85 }));
+      svg.appendChild(el("circle", { cx, cy: yp(active.close), r: 4.5, fill: "var(--foreground)", stroke: "var(--background)", "stroke-width": 1.5 }));
+      cfg.series.forEach(s => {
+        svg.appendChild(el("circle", { cx, cy: yb(active[s.key]), r: 4, fill: s.color, stroke: "var(--background)", "stroke-width": 1.4 }));
+      });
+
+      renderReadout(active);
+      renderLegend(cfg);
+    }
+
+    function renderAll() { renderControls(); renderChart(); }
+
+    function handlePointer(evt) {
+      const rect = svg.getBoundingClientRect();
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const sx = ((clientX - rect.left) / rect.width) * W;
+      const n = rows().length;
+      const frac = Math.max(0, Math.min(1, (sx - PAD_L) / PLOT_W));
+      const newIdx = Math.round(frac * (n - 1));
+      if (newIdx !== state.idx) { state.idx = newIdx; renderChart(); }
+    }
+
+    svg.addEventListener("mousemove", handlePointer);
+    svg.addEventListener("touchmove", handlePointer, { passive: true });
+    svg.addEventListener("click", handlePointer);
+
+    btn2w.onclick = () => {
+      state.tf = "2w"; state.mode = "composite"; state.idx = DATA.two_week.length - 1; renderAll();
+    };
+    btn60d.onclick = () => {
+      state.tf = "60d"; state.mode = "pct"; state.idx = DATA.sixty_day.length - 1; renderAll();
+    };
+
+    window.addEventListener("themechange", renderChart);
+    renderAll();
+  </script>
+</body>
+</html>

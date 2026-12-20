@@ -1,0 +1,9 @@
+﻿numpy
+pandas
+scipy
+matplotlib
+yfinance
+ib_insync
+requests
+rich
+tzdata

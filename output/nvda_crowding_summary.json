@@ -1,0 +1,786 @@
+{
+  "generated_at_utc": "2026-12-20T13:50:32.157765+00:00",
+  "tws_readonly_connected": true,
+  "tws_client_id": 37,
+  "composite_verdict": {
+    "options_surface_score": 60.157692,
+    "options_components": {
+      "call_chasing_pc_score": 94.57409897,
+      "front_week_call_churn_score": 38.13967357,
+      "front_week_25d_skew_score": 35.91666667
+    },
+    "vol_dispersion_score": 91.43426295,
+    "leveraged_etf_flow_score": 30.89508632,
+    "tensor_3rd_order_down_score": 64.20807453,
+    "classical_2nd_order_score": 42.08074534,
+    "composite_crowding_0_100": 61.77559982,
+    "label": "MODERATE_TO_ELEVATED"
+  },
+  "underlying_vol_and_etf": {
+    "as_of_rth_date": "2026-12-18",
+    "nvda_spot_rth_close": 141.22000122,
+    "tws_trades_last_close": 141.22,
+    "tws_weekend_snapshot_ref": {
+      "last": 139.65,
+      "bid": 139.8,
+      "ask": 139.99,
+      "mid": 139.895
+    },
+    "nvda_price_context": {
+      "52w_high": 242.98164517,
+      "52w_low": 118.25,
+      "pct_from_52w_high": -41.88038314,
+      "ret_5d_pct": 10.7347311,
+      "ret_20d_pct": -3.10610313,
+      "ret_60d_pct": -37.01767365,
+      "nvda_dvol_last_usd": 53268410412.45117,
+      "nvda_dvol_10d_avg_usd": 38677069029.08562,
+      "nvda_dvol_60d_avg_usd": 38572456375.07575,
+      "recent_splits": [
+        {
+          "date": "2001-09-12",
+          "ratio": 2.0
+        },
+        {
+          "date": "2006-04-07",
+          "ratio": 2.0
+        },
+        {
+          "date": "2007-09-11",
+          "ratio": 1.5
+        },
+        {
+          "date": "2021-07-20",
+          "ratio": 4.0
+        },
+        {
+          "date": "2024-06-10",
+          "ratio": 10.0
+        }
+      ],
+      "top_5_abs_moves_60d_yf": [
+        {
+          "date": "2026-11-23",
+          "close": 164.7866,
+          "log_ret_pct": 27.37,
+          "simple_ret_pct": 31.48
+        },
+        {
+          "date": "2026-11-20",
+          "close": 125.3297,
+          "log_ret_pct": -15.09,
+          "simple_ret_pct": -14.01
+        },
+        {
+          "date": "2026-12-17",
+          "close": 137.77,
+          "log_ret_pct": 11.11,
+          "simple_ret_pct": 11.75
+        },
+        {
+          "date": "2026-11-05",
+          "close": 181.3102,
+          "log_ret_pct": -9.72,
+          "simple_ret_pct": -9.26
+        },
+        {
+          "date": "2026-12-04",
+          "close": 138.81,
+          "log_ret_pct": -8.13,
+          "simple_ret_pct": -7.81
+        }
+      ]
+    },
+    "hv_reconciliation": {
+      "tws_hv_last": 1.20805005,
+      "tws_hv_30d_median": 1.14217084,
+      "tws_hv_max_60d": 1.20805005,
+      "tws_hv_max_date_60d": "2026-12-17",
+      "tws_trades_max_log_ret_60d_pct": 27.37036845,
+      "tws_trades_max_jump_date_60d": "2026-11-23",
+      "yf_adj_rv_10d": 0.81571545,
+      "yf_adj_rv_20d": 1.33926561,
+      "yf_adj_rv_30d": 1.12629233,
+      "yf_adj_rv_60d": 0.83988909,
+      "yf_adj_rv_252d": 0.5290678,
+      "diagnosis": "TWS HISTORICAL_VOLATILITY (120.8%) is consistent with split-adjusted RV30 (112.6%)."
+    },
+    "nvda_iv_stats": {
+      "source": "TWS OPTION_IMPLIED_VOLATILITY (1Y daily)",
+      "obs": 251,
+      "as_of": "2026-12-18",
+      "iv_last": 0.51115915,
+      "iv_5d_avg": 0.57497468,
+      "iv_20d_avg": 0.61394659,
+      "iv_1y_min": 0.28097879,
+      "iv_1y_max": 0.72546501,
+      "iv_1y_median": 0.3968627,
+      "iv_rank_1y_pct": 51.7857134,
+      "iv_percentile_1y_pct": 88.04780876,
+      "vrp_iv_minus_rv10d": -0.3045563,
+      "vrp_iv_minus_rv20d": -0.82810646,
+      "vrp_iv_minus_rv30d": -0.61513318,
+      "vrp_iv_minus_rv60d": -0.32872994,
+      "iv_over_rv20d": 0.38167123
+    },
+    "qqq_iv_stats": {
+      "obs": 251,
+      "as_of": "2026-12-18",
+      "iv_last": 0.2063686,
+      "iv_1y_min": 0.14445802,
+      "iv_1y_max": 1.25884847,
+      "iv_rank_1y_pct": 5.55555551,
+      "iv_percentile_1y_pct": 45.81673307,
+      "rv_20d": 0.44089491,
+      "rv_60d": 0.3422446
+    },
+    "dispersion_daily": {
+      "obs": 251,
+      "last_date": "2026-12-18",
+      "nvda_qqq_iv_ratio_last": 2.47692309,
+      "nvda_qqq_iv_ratio_1y_median": 1.94656491,
+      "nvda_qqq_iv_ratio_1y_pct": 94.82071713,
+      "nvda_qqq_iv_spread_last": 0.30479055,
+      "nvda_qqq_iv_spread_1y_pct": 91.63346614,
+      "nvda_qqq_rv20_ratio": 3.03760732
+    },
+    "leveraged_etfs": {
+      "NVDL": {
+        "available": true,
+        "last_date": "2026-12-18",
+        "last_close": 11.65999985,
+        "aum_or_total_assets_usd": 1953060096.0,
+        "market_cap_usd": null,
+        "dvol_last_usd": 744675218.2548523,
+        "dvol_10d_avg_usd": 635932474.5160675,
+        "dvol_60d_avg_usd": 600203594.3508021,
+        "eff_2x_nvda_turnover_share_last_pct": 2.79593557,
+        "eff_2x_nvda_turnover_share_10d_pct": 3.25355156,
+        "eff_2x_nvda_turnover_share_60d_pct": 2.92395239,
+        "eff_2x_nvda_turnover_share_1y_pct_rank": 20.3187251,
+        "late_day_rebalance_source": "yfinance_30m",
+        "late_day_rebalance": {
+          "available": true,
+          "trading_days": 60,
+          "last_date": "2026-12-18",
+          "last_day_pct": 6.50256364,
+          "last_10d_avg_pct": 8.04587598,
+          "prior_50d_avg_pct": 8.56006411,
+          "pct_delta_vs_prior_pp": -0.51418812,
+          "60d_pct_rank_of_last10d_mean": 53.33333333
+        }
+      },
+      "NVDX": {
+        "available": true,
+        "last_date": "2026-12-18",
+        "last_close": 6.55000019,
+        "aum_or_total_assets_usd": 261434944.0,
+        "market_cap_usd": null,
+        "dvol_last_usd": 137430794.00196075,
+        "dvol_10d_avg_usd": 125015309.06016827,
+        "dvol_60d_avg_usd": 107766667.57016103,
+        "eff_2x_nvda_turnover_share_last_pct": 0.5159936,
+        "eff_2x_nvda_turnover_share_10d_pct": 0.6559825,
+        "eff_2x_nvda_turnover_share_60d_pct": 0.5534261,
+        "eff_2x_nvda_turnover_share_1y_pct_rank": 12.35059761,
+        "late_day_rebalance_source": "yfinance_30m",
+        "late_day_rebalance": {
+          "available": true,
+          "trading_days": 60,
+          "last_date": "2026-12-18",
+          "last_day_pct": 10.31807391,
+          "last_10d_avg_pct": 9.0927008,
+          "prior_50d_avg_pct": 13.32747777,
+          "pct_delta_vs_prior_pp": -4.23477697,
+          "60d_pct_rank_of_last10d_mean": 40.0
+        }
+      }
+    },
+    "combined_lev_etf_turnover": {
+      "last_pct_of_nvda_dvol": 3.31192917,
+      "10d_avg_pct_of_nvda_dvol": 3.90953406,
+      "60d_avg_pct_of_nvda_dvol": 3.47737849,
+      "1y_pct_rank": 15.93625498
+    },
+    "nvda_late_day_rebalance": {
+      "available": true,
+      "trading_days": 60,
+      "last_date": "2026-12-18",
+      "last_day_pct": 11.23922373,
+      "last_10d_avg_pct": 7.78659059,
+      "prior_50d_avg_pct": 9.62181254,
+      "pct_delta_vs_prior_pp": -1.83522195,
+      "60d_pct_rank_of_last10d_mean": 31.66666667
+    },
+    "tws_adjusted_last_available": true
+  },
+  "options_microstructure": {
+    "valuation_time_et": "2026-12-18 16:00 America/New_York",
+    "spot_used": 141.22000122,
+    "dividend_yield_cont": 0.00536724,
+    "expiries_covered": [
+      "2026-12-21",
+      "2026-12-23",
+      "2026-12-24",
+      "2026-12-28",
+      "2026-12-30",
+      "2026-12-31"
+    ],
+    "contracts_raw": 1035,
+    "contracts_filtered_70_135": 747,
+    "iv_source_counts": {
+      "bsm_mid": 586,
+      "yf_iv": 157,
+      "none": 4
+    },
+    "put_call_ratios": {
+      "total_call_vol": 1164326,
+      "total_put_vol": 461213,
+      "total_pc_vol_ratio": 0.39612016,
+      "total_call_oi": 892445,
+      "total_put_oi": 453260,
+      "total_pc_oi_ratio": 0.50788564,
+      "front_week_call_vol": 972104,
+      "front_week_put_vol": 366495,
+      "front_week_pc_vol_ratio": 0.37701213,
+      "front_week_call_oi": 509760,
+      "front_week_put_oi": 277155,
+      "front_week_pc_oi_ratio": 0.54369703,
+      "front_week_vol_share_of_6exp_pct": 82.34800888
+    },
+    "churn": {
+      "call_vol_to_oi": 1.30464735,
+      "put_vol_to_oi": 1.01754622,
+      "front_week_call_vol_to_oi": 1.90698368,
+      "front_week_put_vol_to_oi": 1.3223467,
+      "top_volume_contracts": [
+        {
+          "expiry": "2026-12-21",
+          "strike": 140.0,
+          "type": "CALL",
+          "volume": 97038,
+          "oi": 12022,
+          "vol_to_oi": 8.07,
+          "iv_pct": 34.86
+        },
+        {
+          "expiry": "2026-12-24",
+          "strike": 145.0,
+          "type": "CALL",
+          "volume": 52387,
+          "oi": 13083,
+          "vol_to_oi": 4.0,
+          "iv_pct": 47.77
+        },
+        {
+          "expiry": "2026-12-21",
+          "strike": 145.0,
+          "type": "CALL",
+          "volume": 40809,
+          "oi": 7603,
+          "vol_to_oi": 5.37,
+          "iv_pct": 38.06
+        },
+        {
+          "expiry": "2026-12-21",
+          "strike": 150.0,
+          "type": "CALL",
+          "volume": 40040,
+          "oi": 13326,
+          "vol_to_oi": 3.0,
+          "iv_pct": 45.51
+        },
+        {
+          "expiry": "2026-12-24",
+          "strike": 139.0,
+          "type": "CALL",
+          "volume": 38300,
+          "oi": 1343,
+          "vol_to_oi": 28.52,
+          "iv_pct": 50.7
+        },
+        {
+          "expiry": "2026-12-24",
+          "strike": 150.0,
+          "type": "CALL",
+          "volume": 36206,
+          "oi": 20573,
+          "vol_to_oi": 1.76,
+          "iv_pct": 50.33
+        },
+        {
+          "expiry": "2026-12-24",
+          "strike": 140.0,
+          "type": "CALL",
+          "volume": 35867,
+          "oi": 23970,
+          "vol_to_oi": 1.5,
+          "iv_pct": 48.81
+        },
+        {
+          "expiry": "2026-12-24",
+          "strike": 138.0,
+          "type": "CALL",
+          "volume": 32533,
+          "oi": 1966,
+          "vol_to_oi": 16.55,
+          "iv_pct": 53.93
+        }
+      ],
+      "top_churn_contracts_min2k_vol": [
+        {
+          "expiry": "2026-12-21",
+          "strike": 147.0,
+          "type": "PUT",
+          "volume": 3320,
+          "oi": 15,
+          "vol_to_oi": 221.33
+        },
+        {
+          "expiry": "2026-12-21",
+          "strike": 140.0,
+          "type": "PUT",
+          "volume": 18353,
+          "oi": 246,
+          "vol_to_oi": 74.61
+        },
+        {
+          "expiry": "2026-12-21",
+          "strike": 141.0,
+          "type": "CALL",
+          "volume": 21768,
+          "oi": 632,
+          "vol_to_oi": 34.44
+        },
+        {
+          "expiry": "2026-12-21",
+          "strike": 139.0,
+          "type": "PUT",
+          "volume": 9664,
+          "oi": 306,
+          "vol_to_oi": 31.58
+        },
+        {
+          "expiry": "2026-12-24",
+          "strike": 139.0,
+          "type": "CALL",
+          "volume": 38300,
+          "oi": 1343,
+          "vol_to_oi": 28.52
+        }
+      ]
+    },
+    "concentration": {
+      "call_oi_hhi": 0.03577436,
+      "put_oi_hhi": 0.03544306,
+      "top3_call_walls": [
+        {
+          "strike": 150.0,
+          "oi": 68282,
+          "share_pct": 7.65
+        },
+        {
+          "strike": 140.0,
+          "oi": 61329,
+          "share_pct": 6.87
+        },
+        {
+          "strike": 200.0,
+          "oi": 60192,
+          "share_pct": 6.74
+        }
+      ],
+      "top3_put_walls": [
+        {
+          "strike": 120.0,
+          "oi": 38362,
+          "share_pct": 8.46
+        },
+        {
+          "strike": 130.0,
+          "oi": 29039,
+          "share_pct": 6.41
+        },
+        {
+          "strike": 100.0,
+          "oi": 28537,
+          "share_pct": 6.3
+        }
+      ],
+      "max_pain_all_6_exp": 130.0,
+      "max_pain_front_exp": 129.0
+    },
+    "dealer_gex_naive_oi": {
+      "convention": "Call=+OI*gamma*100*S^2*0.01, Put=-OI*gamma*100*S^2*0.01 (USD per 1% spot move)",
+      "net_gex_at_spot_usd_m": 219.68873605,
+      "regime": "POSITIVE_GAMMA_PINNING",
+      "peak_positive_gamma_strike": 140.0,
+      "peak_positive_gamma_usd_m": 49.31064418,
+      "peak_negative_gamma_strike": 120.0,
+      "peak_negative_gamma_usd_m": -2.24209647,
+      "zero_gamma_flip_price": 124.05875889,
+      "all_zero_crossings": [
+        124.05875889
+      ],
+      "distance_spot_to_flip_pct": 13.83315655,
+      "net_gex_by_strike_near_spot": [
+        {
+          "strike": 125.0,
+          "net_gex_usd_m": 1.72
+        },
+        {
+          "strike": 126.0,
+          "net_gex_usd_m": 1.01
+        },
+        {
+          "strike": 127.0,
+          "net_gex_usd_m": 2.79
+        },
+        {
+          "strike": 128.0,
+          "net_gex_usd_m": 0.59
+        },
+        {
+          "strike": 129.0,
+          "net_gex_usd_m": -0.26
+        },
+        {
+          "strike": 130.0,
+          "net_gex_usd_m": 6.09
+        },
+        {
+          "strike": 131.0,
+          "net_gex_usd_m": 0.47
+        },
+        {
+          "strike": 132.0,
+          "net_gex_usd_m": 0.42
+        },
+        {
+          "strike": 133.0,
+          "net_gex_usd_m": 4.2
+        },
+        {
+          "strike": 134.0,
+          "net_gex_usd_m": 0.24
+        },
+        {
+          "strike": 135.0,
+          "net_gex_usd_m": 15.18
+        },
+        {
+          "strike": 136.0,
+          "net_gex_usd_m": 2.16
+        },
+        {
+          "strike": 137.0,
+          "net_gex_usd_m": 0.24
+        },
+        {
+          "strike": 138.0,
+          "net_gex_usd_m": 5.13
+        },
+        {
+          "strike": 139.0,
+          "net_gex_usd_m": 3.64
+        },
+        {
+          "strike": 140.0,
+          "net_gex_usd_m": 49.31
+        },
+        {
+          "strike": 141.0,
+          "net_gex_usd_m": 6.9
+        },
+        {
+          "strike": 142.0,
+          "net_gex_usd_m": 6.32
+        },
+        {
+          "strike": 143.0,
+          "net_gex_usd_m": 6.53
+        },
+        {
+          "strike": 144.0,
+          "net_gex_usd_m": 8.8
+        },
+        {
+          "strike": 145.0,
+          "net_gex_usd_m": 23.48
+        },
+        {
+          "strike": 146.0,
+          "net_gex_usd_m": 3.9
+        },
+        {
+          "strike": 147.0,
+          "net_gex_usd_m": 2.96
+        },
+        {
+          "strike": 148.0,
+          "net_gex_usd_m": 1.96
+        },
+        {
+          "strike": 149.0,
+          "net_gex_usd_m": 1.78
+        },
+        {
+          "strike": 150.0,
+          "net_gex_usd_m": 30.63
+        },
+        {
+          "strike": 152.5,
+          "net_gex_usd_m": 3.62
+        },
+        {
+          "strike": 155.0,
+          "net_gex_usd_m": 9.17
+        },
+        {
+          "strike": 157.5,
+          "net_gex_usd_m": 0.57
+        }
+      ]
+    },
+    "skew_by_expiry": [
+      {
+        "expiry": "2026-12-21",
+        "dte_cal": 3.0,
+        "call_vol": 491802,
+        "put_vol": 202469,
+        "call_oi": 107302,
+        "put_oi": 64817,
+        "iv_atm_pct": 43.53,
+        "iv_25c_pct": 39.71,
+        "iv_25p_pct": 43.09,
+        "rr_25d_c_minus_p_pct": -3.38,
+        "bf_25d_pct": -2.13
+      },
+      {
+        "expiry": "2026-12-23",
+        "dte_cal": 5.0,
+        "call_vol": 103161,
+        "put_vol": 37908,
+        "call_oi": 73937,
+        "put_oi": 27785,
+        "iv_atm_pct": 48.72,
+        "iv_25c_pct": 51.36,
+        "iv_25p_pct": 51.58,
+        "rr_25d_c_minus_p_pct": -0.22,
+        "bf_25d_pct": 2.75
+      },
+      {
+        "expiry": "2026-12-24",
+        "dte_cal": 6.0,
+        "call_vol": 377141,
+        "put_vol": 126118,
+        "call_oi": 328521,
+        "put_oi": 184553,
+        "iv_atm_pct": 46.19,
+        "iv_25c_pct": 49.29,
+        "iv_25p_pct": 50.2,
+        "rr_25d_c_minus_p_pct": -0.91,
+        "bf_25d_pct": 3.55
+      },
+      {
+        "expiry": "2026-12-28",
+        "dte_cal": 10.0,
+        "call_vol": 25565,
+        "put_vol": 10334,
+        "call_oi": 14524,
+        "put_oi": 7191,
+        "iv_atm_pct": 51.4,
+        "iv_25c_pct": 43.45,
+        "iv_25p_pct": 43.13,
+        "rr_25d_c_minus_p_pct": 0.32,
+        "bf_25d_pct": -8.11
+      },
+      {
+        "expiry": "2026-12-30",
+        "dte_cal": 12.0,
+        "call_vol": 10395,
+        "put_vol": 10681,
+        "call_oi": 13957,
+        "put_oi": 6390,
+        "iv_atm_pct": 47.44,
+        "iv_25c_pct": 48.09,
+        "iv_25p_pct": 50.88,
+        "rr_25d_c_minus_p_pct": -2.79,
+        "bf_25d_pct": 2.05
+      },
+      {
+        "expiry": "2026-12-31",
+        "dte_cal": 13.0,
+        "call_vol": 156262,
+        "put_vol": 73703,
+        "call_oi": 354204,
+        "put_oi": 162524,
+        "iv_atm_pct": 49.49,
+        "iv_25c_pct": 50.95,
+        "iv_25p_pct": 50.51,
+        "rr_25d_c_minus_p_pct": 0.45,
+        "bf_25d_pct": 1.24
+      }
+    ]
+  },
+  "higher_order_tensor_crowding": {
+    "universe": [
+      "NVDA",
+      "AVGO",
+      "AMD",
+      "TSM",
+      "MSFT",
+      "SMH",
+      "QQQ"
+    ],
+    "sources_used": {
+      "NVDA": "TWS_30m",
+      "AVGO": "TWS_30m",
+      "AMD": "TWS_30m",
+      "TSM": "TWS_30m",
+      "MSFT": "TWS_30m",
+      "SMH": "TWS_30m",
+      "QQQ": "TWS_30m"
+    },
+    "aligned_30m_bars": 773,
+    "date_range_start": "2026-09-25T10:00:00-04:00",
+    "date_range_end": "2026-12-18T15:30:00-05:00",
+    "rolling_window_bars": 130,
+    "rolling_windows_count": 644,
+    "latest_2nd_order": {
+      "pca1_absorption_ratio": 0.73295284,
+      "pca1_60d_pct_rank": 35.55900621,
+      "nvda_mean_pairwise_corr": 0.69848943,
+      "nvda_mean_corr_60d_pct_rank": 48.60248447,
+      "nvda_qqq_corr": 0.81394676,
+      "nvda_qqq_beta_10d": 2.07142578,
+      "nvda_pairwise_corrs_latest": {
+        "AVGO": 0.5736,
+        "AMD": 0.7962,
+        "TSM": 0.8756,
+        "MSFT": 0.2473,
+        "SMH": 0.8842,
+        "QQQ": 0.8139
+      }
+    },
+    "latest_3rd_order_tail": {
+      "frob_norm": 15.7110804,
+      "frob_norm_60d_pct_rank": 35.55900621,
+      "sigma_1": 0.62232896,
+      "vn_entropy_bits": 1.66898602,
+      "quantum_functional_2_pow_H": 3.17991019,
+      "nvda_wire_share_pct": 16.67969509,
+      "nvda_wire_share_60d_pct_rank": 27.95031056
+    },
+    "latest_3rd_order_downside_coliq": {
+      "frob_norm": 11.79479525,
+      "frob_norm_60d_pct_rank": 29.65838509,
+      "sigma_1": 0.65158255,
+      "vn_entropy_bits": 1.68818187,
+      "quantum_functional_2_pow_H": 3.22250338,
+      "nvda_wire_share_pct": 18.93922034,
+      "nvda_wire_share_60d_pct_rank": 98.75776398,
+      "wire_shares_all_assets_pct": {
+        "NVDA": 18.94,
+        "AVGO": 10.58,
+        "AMD": 18.43,
+        "TSM": 20.5,
+        "MSFT": 0.63,
+        "SMH": 18.37,
+        "QQQ": 12.55
+      },
+      "top_10_downside_triples": [
+        {
+          "triple": "NVDA-TSM-SMH",
+          "down_co_liq_score": 1.6059,
+          "tail_co_skew_score": 0.2239,
+          "includes_nvda": true
+        },
+        {
+          "triple": "NVDA-AMD-TSM",
+          "down_co_liq_score": 1.5859,
+          "tail_co_skew_score": -0.0194,
+          "includes_nvda": true
+        },
+        {
+          "triple": "AMD-TSM-SMH",
+          "down_co_liq_score": 1.468,
+          "tail_co_skew_score": 0.0973,
+          "includes_nvda": false
+        },
+        {
+          "triple": "NVDA-AMD-SMH",
+          "down_co_liq_score": 1.3571,
+          "tail_co_skew_score": 0.2807,
+          "includes_nvda": true
+        },
+        {
+          "triple": "NVDA-TSM-QQQ",
+          "down_co_liq_score": 1.1043,
+          "tail_co_skew_score": 0.8082,
+          "includes_nvda": true
+        },
+        {
+          "triple": "AMD-TSM-QQQ",
+          "down_co_liq_score": 1.0754,
+          "tail_co_skew_score": 0.4674,
+          "includes_nvda": false
+        },
+        {
+          "triple": "TSM-SMH-QQQ",
+          "down_co_liq_score": 1.0624,
+          "tail_co_skew_score": 0.7153,
+          "includes_nvda": false
+        },
+        {
+          "triple": "AMD-SMH-QQQ",
+          "down_co_liq_score": 0.998,
+          "tail_co_skew_score": 0.6499,
+          "includes_nvda": false
+        },
+        {
+          "triple": "NVDA-AVGO-TSM",
+          "down_co_liq_score": 0.9963,
+          "tail_co_skew_score": 0.5275,
+          "includes_nvda": true
+        },
+        {
+          "triple": "NVDA-AMD-QQQ",
+          "down_co_liq_score": 0.988,
+          "tail_co_skew_score": 0.7256,
+          "includes_nvda": true
+        }
+      ]
+    },
+    "higher_order_crowding_gap": {
+      "pct_2nd_order_composite": 42.08074534,
+      "pct_3rd_order_down_composite": 64.20807453,
+      "gap_pp_3rd_minus_2nd": 22.12732919,
+      "regime": "HIDDEN_HIGHER_ORDER_CROWDING_ELEVATED",
+      "rolling_gap_min_pp": -65.45031056,
+      "rolling_gap_max_pp": 58.38509317,
+      "rolling_gap_median_pp": 5.16304348
+    },
+    "dispersion_30m": {
+      "available": true,
+      "obs": 774,
+      "as_of": "2026-12-18T15:30:00-05:00",
+      "nvda_iv_last": 0.51115915,
+      "qqq_iv_last": 0.2063686,
+      "iv_ratio_last": 2.47692309,
+      "iv_ratio_60d_pct_rank": 82.94573643,
+      "iv_spread_last": 0.30479055,
+      "realized_vol_ratio_10d": 2.54491555,
+      "realized_corr_nvda_qqq_10d": 0.81394676,
+      "dispersion_wedge_iv_minus_rv_ratio": -0.06799246
+    },
+    "rolling_series_summary": {
+      "pca1_60d_min": 0.63920757,
+      "pca1_60d_max": 0.8110294,
+      "down_norm_60d_min": 4.21793415,
+      "down_norm_60d_max": 44.88710355,
+      "down_vn_entropy_min": 1.60800528,
+      "down_vn_entropy_max": 1.68876456
+    }
+  }
+}
