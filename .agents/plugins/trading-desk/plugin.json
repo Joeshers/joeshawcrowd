@@ -1,0 +1,5 @@
+{
+  "name": "trading-desk",
+  "author": "Local Trading Workbench",
+  "description": "Conversational AI-assisted IBKR TWS trading copilot with L0/L1/L2 safety gates, Guardian daemon, and Taylor Greeks journal."
+}

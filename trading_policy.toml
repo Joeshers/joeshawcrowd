@@ -1,0 +1,39 @@
+[account]
+allowed_account = "U12786852"
+currency = "USD"
+
+[tws]
+host = "127.0.0.1"
+port = 7497
+client_id = 19
+connect_timeout_sec = 30.0
+reconnect_base_sec = 2.0
+reconnect_max_sec = 30.0
+
+[daemon]
+http_host = "127.0.0.1"
+http_port = 8787
+db_path = "data/trading_journal.sqlite3"
+default_mode = "dry-run"
+dry_run_starting_cash_usd = 100000.0
+
+[fat_finger]
+max_single_order_usd = 25000.0
+quote_sla_seconds = 5.0
+max_single_leg_spread_usd = 1.00
+max_combo_spread_usd = 1.50
+ticket_ttl_seconds = 60.0
+max_commit_drift_pct = 0.08
+block_naked_short = true
+
+[execution]
+bag_step_wait_sec = 3.0
+leg_step_wait_sec = 2.5
+dust_bid_threshold_usd = 0.05
+default_opt_commission_per_contract = 0.65
+default_stk_commission_per_share = 0.005
+
+[guardian]
+tick_interval_sec = 1.0
+arm_confirm_ticks = 2
+exit_confirm_ticks = 3

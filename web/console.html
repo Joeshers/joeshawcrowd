@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>交易控制台 · IBKR AI 交易副驾驶</title>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --surface: #121928;
+      --surface-2: #192338;
+      --border: #26334d;
+      --text: #e6edf7;
+      --muted: #8fa3c4;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      border: 1px solid transparent;
+    }
+    .badge-dry { background: rgba(245, 158, 11, 0.16); color: var(--amber); border-color: rgba(245, 158, 11, 0.45); }
+    .badge-live { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border-color: var(--red); }
+    .badge-ok { background: rgba(34, 197, 94, 0.14); color: #86efac; border-color: rgba(34, 197, 94, 0.4); }
+    .badge-warn { background: rgba(245, 158, 11, 0.14); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
+    .badge-err { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+    .header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      padding: 10px 20px 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 8px 14px;
+      cursor: pointer;
+      font-weight: 600;
+      border-bottom: 2px solid transparent;
+    }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    main { padding: 16px 20px 36px; max-width: 1440px; margin: 0 auto; }
+    .hidden { display: none !important; }
+
+    .alert-banner {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .alert-list { margin: 0; padding-left: 18px; }
+    .kill-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+    .kpi-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+    .kpi .label { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    .kpi .val { font-family: var(--mono); font-size: 16px; font-weight: 700; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    button.ctrl {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    button.ctrl:hover { filter: brightness(1.15); }
+    button.danger { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.55); color: #fecaca; }
+    button.warn { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
+    button.primary { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.5); color: #bae6fd; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    @media (max-width: 1040px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+    .mono { font-family: var(--mono); }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .muted { color: var(--muted); }
+
+    .watermark-bar {
+      position: relative;
+      height: 8px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      min-width: 120px;
+      margin-top: 4px;
+    }
+    .wm-fill {
+      position: absolute;
+      top: 0; bottom: 0;
+      background: linear-gradient(90deg, var(--red), var(--amber), var(--green));
+      border-radius: 3px;
+      opacity: 0.7;
+    }
+    .wm-stop {
+      position: absolute;
+      top: -2px; bottom: -2px;
+      width: 2px;
+      background: var(--red);
+    }
+    .wm-cur {
+      position: absolute;
+      top: -3px; bottom: -3px;
+      width: 3px;
+      background: #ffffff;
+    }
+    iframe.pricer-frame {
+      width: 100%;
+      height: calc(100vh - 135px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>交易控制台</span>
+      <span id="modeBadge" class="badge badge-dry">模拟演练 (DRY-RUN)</span>
+      <span id="twsBadge" class="badge badge-warn">TWS: 离线仿真</span>
+      <span id="guardStatusBadge" class="badge badge-ok">守护进程: 运行中</span>
+    </div>
+    <div class="header-meta">
+      <span>账户: <strong id="acctLabel">-</strong></span>
+      <span>美东: <span id="clockEt">-</span></span>
+      <span>北京: <span id="clockBjt">-</span></span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="switchTab('desk', this)">控制面板与紧急逃生</button>
+    <button class="tab-btn" onclick="switchTab('pricer', this)">期权定价曲面</button>
+  </nav>
+
+  <main id="tab-desk">
+    <div id="alertBanner" class="alert-banner hidden">
+      <div>
+        <strong>待处理告警</strong>
+        <ul id="alertList" class="alert-list"></ul>
+      </div>
+      <button class="ctrl warn" onclick="ackAllAlerts()">全部已读</button>
+    </div>
+
+    <div class="kill-bar">
+      <div class="kpi-strip">
+        <div class="kpi"><div class="label">净资产 (USD)</div><div class="val" id="kpiNlv">-</div></div>
+        <div class="kpi"><div class="label">总现金 (USD)</div><div class="val" id="kpiCash">-</div></div>
+        <div class="kpi"><div class="label">已平仓净盈亏</div><div class="val" id="kpiNetPnl">-</div></div>
+        <div class="kpi"><div class="label">放宽止损次数</div><div class="val" id="kpiLoosen">0</div></div>
+      </div>
+      <div class="btn-row">
+        <button class="ctrl warn" onclick="emergencyAction('cancel_all', {})">撤销全部挂单</button>
+        <button id="pauseBtn" class="ctrl warn" onclick="togglePauseGuardians()">暂停全部守护</button>
+        <button class="ctrl danger" onclick="flattenAll()">紧急一键全平</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>活动守护与水位线 <span class="muted" id="guardCount">0 个运行中</span></h2>
+      <table>
+        <thead>
+          <tr>
+            <th>守护 / 交易单</th>
+            <th>策略</th>
+            <th>数量</th>
+            <th>中间价 / 现价</th>
+            <th>止损 / 档位</th>
+            <th>水位线</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="guardiansBody"></tbody>
+      </table>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>原始券商持仓</h2>
+        <table>
+          <thead><tr><th>合约标识</th><th>净持仓</th></tr></thead>
+          <tbody id="positionsBody"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>预演订单 (TTL) 与活动挂单</h2>
+        <table>
+          <thead><tr><th>单号</th><th>方向 / 数量</th><th>限价 / 中间价</th><th>状态 / TTL</th></tr></thead>
+          <tbody id="ordersBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>交易台账与二阶 Greeks 归因</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>交易单</th>
+            <th>状态</th>
+            <th>开仓 → 平仓</th>
+            <th>Delta</th>
+            <th>Gamma</th>
+            <th>Theta</th>
+            <th>Vega</th>
+            <th>滑点</th>
+            <th>净盈亏</th>
+            <th>纪律</th>
+          </tr>
+        </thead>
+        <tbody id="journalBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <main id="tab-pricer" class="hidden">
+    <iframe class="pricer-frame" src="/pricer" title="期权定价器"></iframe>
+  </main>
+
+  <script>
+    let latestState = null;
+
+    const QUOTE_SOURCE_LABELS = {
+      DRY_RUN_STANDALONE: '离线仿真',
+      TWS_READONLY: '只读行情',
+      TWS_LIVE: '实盘行情',
+    };
+    const STRATEGY_LABELS = {
+      STOCK: '正股',
+      SINGLE_OPT: '单腿期权',
+      STRADDLE: '跨式',
+      STRANGLE: '宽跨式',
+      VERTICAL_DEBIT: '借方垂直价差',
+      VERTICAL_CREDIT: '贷方垂直价差',
+      COMBO: '组合',
+    };
+    const DIRECTION_LABELS = {
+      LONG: '做多',
+      SHORT_CREDIT: '卖方权利金',
+    };
+    const INTENT_LABELS = {
+      OPEN: '开仓',
+      CLOSE: '平仓',
+    };
+    const TRADE_STATUS_LABELS = {
+      OPEN: '持仓中',
+      CLOSED: '已平仓',
+    };
+    const ORDER_STATUS_LABELS = {
+      WORKING: '挂单中',
+      SUBMITTED: '已提交',
+      FILLED: '已成交',
+      CANCELLED: '已撤销',
+    };
+    const CASH_EFFECT_LABELS = {
+      DEBIT: '借方净付',
+      CREDIT: '贷方净收',
+      BUY: '买入',
+      SELL: '卖出',
+    };
+
+    function tMap(map, key, fallback) {
+      return (key && map[key]) || fallback || key || '';
+    }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-desk').classList.toggle('hidden', tab !== 'desk');
+      document.getElementById('tab-pricer').classList.toggle('hidden', tab !== 'pricer');
+    }
+
+    function fmtUsd(v) {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return '-';
+      const n = Number(v);
+      return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function clsPnl(v) {
+      if (v === null || v === undefined) return '';
+      return Number(v) >= 0 ? 'pos' : 'neg';
+    }
+
+    function updateClocks() {
+      const now = new Date();
+      try {
+        document.getElementById('clockEt').textContent = now.toLocaleTimeString('en-GB', { timeZone: 'America/New_York', hour12: false });
+        document.getElementById('clockBjt').textContent = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Shanghai', hour12: false });
+      } catch (e) {}
+    }
+    setInterval(updateClocks, 1000);
+    updateClocks();
+
+    function renderState(s) {
+      latestState = s;
+      const meta = s.meta || {};
+      const acct = s.account_summary || {};
+      const journal = s.journal || {};
+      const agg = journal.aggregate || {};
+      const disc = (journal.discipline_report || {}).summary || {};
+
+      const modeBadge = document.getElementById('modeBadge');
+      modeBadge.textContent = meta.mode === 'live' ? '实盘交易 (LIVE)' : '模拟演练 (DRY-RUN)';
+      modeBadge.className = 'badge ' + (meta.mode === 'live' ? 'badge-live' : 'badge-dry');
+
+      const twsBadge = document.getElementById('twsBadge');
+      twsBadge.textContent = meta.tws_connected ? 'TWS: 已连接' : ('TWS: ' + tMap(QUOTE_SOURCE_LABELS, meta.quote_source, '未连接'));
+      twsBadge.className = 'badge ' + (meta.tws_connected ? 'badge-ok' : 'badge-warn');
+
+      const gBadge = document.getElementById('guardStatusBadge');
+      gBadge.textContent = meta.guardians_paused ? '守护进程: 已暂停' : '守护进程: 运行中';
+      gBadge.className = 'badge ' + (meta.guardians_paused ? 'badge-warn' : 'badge-ok');
+      document.getElementById('pauseBtn').textContent = meta.guardians_paused ? '恢复全部守护' : '暂停全部守护';
+
+      document.getElementById('acctLabel').textContent = meta.account || '-';
+      document.getElementById('kpiNlv').textContent = fmtUsd(acct.NetLiquidation);
+      document.getElementById('kpiCash').textContent = fmtUsd(acct.TotalCashValue);
+      const netEl = document.getElementById('kpiNetPnl');
+      netEl.textContent = fmtUsd(agg.total_net_pnl_usd);
+      netEl.className = 'val ' + clsPnl(agg.total_net_pnl_usd);
+      document.getElementById('kpiLoosen').textContent = String(disc.loosen_count || 0);
+
+      // Alerts
+      const alerts = meta.pending_alerts || [];
+      const banner = document.getElementById('alertBanner');
+      const alertList = document.getElementById('alertList');
+      if (alerts.length > 0) {
+        banner.classList.remove('hidden');
+        alertList.innerHTML = alerts.map(a =>
+          `<li><span class="mono">[${a.severity}] ${a.category}</span>: ${a.message}</li>`
+        ).join('');
+      } else {
+        banner.classList.add('hidden');
+        alertList.innerHTML = '';
+      }
+
+      // Guardians
+      const guards = (s.guardians || []).filter(g => !g.state.closed);
+      document.getElementById('guardCount').textContent = `${guards.length} 个运行中`;
+      const gBody = document.getElementById('guardiansBody');
+      if (guards.length === 0) {
+        gBody.innerHTML = '<tr><td colspan="7" class="muted">暂无运行中的守护</td></tr>';
+      } else {
+        gBody.innerHTML = guards.map(g => {
+          const cfg = g.config;
+          const st = g.state;
+          const q = st.last_quote || {};
+          const mid = q.mid !== undefined ? Number(q.mid) : null;
+          const stop = Number(st.active_stop);
+          const t1 = cfg.tier1_trigger || (cfg.direction === 'SHORT_CREDIT' ? stop * 0.5 : stop * 2.0);
+          const t2 = cfg.tier2_trigger || t1;
+          const lo = Math.min(stop, t1, t2, mid || stop) * 0.9;
+          const hi = Math.max(stop, t1, t2, mid || stop) * 1.1;
+          const span = Math.max(0.01, hi - lo);
+          const stopPct = Math.max(0, Math.min(100, ((stop - lo) / span) * 100));
+          const curPct = mid !== null ? Math.max(0, Math.min(100, ((mid - lo) / span) * 100)) : 50;
+          const stateTag = st.paused ? '<span class="badge badge-warn">已暂停</span>' : `<span class="badge badge-ok">档位 ${st.tier}</span>`;
+          const stratLabel = tMap(STRATEGY_LABELS, g.strategy_tag);
+          const dirLabel = tMap(DIRECTION_LABELS, g.direction);
+          return `
+            <tr>
+              <td class="mono">${g.guard_id}<br><span class="muted">${g.trade_id}</span></td>
+              <td>${g.symbol} · ${stratLabel} <span class="muted">(${dirLabel})</span></td>
+              <td class="mono">${g.quantity}</td>
+              <td class="mono">${mid !== null ? '$' + mid.toFixed(2) : '-'}<br><span class="muted">标的 ${q.spot || '-'}</span></td>
+              <td class="mono">止损: $${stop.toFixed(2)}<br>${stateTag}</td>
+              <td>
+                <div class="watermark-bar" title="止损=$${stop.toFixed(2)} 中间价=${mid !== null ? '$' + mid.toFixed(2) : '-'}">
+                  <div class="wm-fill" style="left:${Math.min(stopPct, curPct)}%;width:${Math.abs(curPct - stopPct)}%;"></div>
+                  <div class="wm-stop" style="left:${stopPct}%;"></div>
+                  <div class="wm-cur" style="left:${curPct}%;"></div>
+                </div>
+              </td>
+              <td><button class="ctrl danger" onclick="flattenTarget('${g.trade_id}')">一键平仓</button></td>
+            </tr>`;
+        }).join('');
+      }
+
+      // Raw positions
+      const pos = s.positions || {};
+      const posEntries = Object.entries(pos);
+      document.getElementById('positionsBody').innerHTML = posEntries.length
+        ? posEntries.map(([k, v]) => `<tr><td class="mono">${k}</td><td class="mono ${v >= 0 ? 'pos' : 'neg'}">${v}</td></tr>`).join('')
+        : '<tr><td colspan="2" class="muted">空仓（0 持仓）</td></tr>';
+
+      // Staged + Working Orders
+      const staged = s.staged_tickets || [];
+      const working = s.open_orders || [];
+      const orderRows = [];
+      staged.forEach(t => {
+        const ttl = Math.max(0, Math.round((new Date(t.expires_at_utc).getTime() - Date.now()) / 1000));
+        const intentLabel = tMap(INTENT_LABELS, t.order_intent);
+        const stratLabel = tMap(STRATEGY_LABELS, t.instrument.strategy_tag);
+        orderRows.push(`
+          <tr>
+            <td class="mono">${t.ticket_id}</td>
+            <td>${intentLabel} ${t.quantity}x ${t.instrument.symbol} (${stratLabel})</td>
+            <td class="mono">$${Number(t.limit_price).toFixed(2)} / $${Number(t.staged_mid).toFixed(2)}</td>
+            <td class="mono"><span class="badge badge-warn">预演中 (${ttl}秒)</span></td>
+          </tr>`);
+      });
+      working.forEach(o => {
+        const sideLabel = tMap(CASH_EFFECT_LABELS, o.cash_effect || o.action, '');
+        const statusLabel = tMap(ORDER_STATUS_LABELS, o.status);
+        orderRows.push(`
+          <tr>
+            <td class="mono">#${o.order_id}</td>
+            <td>${o.symbol} (${sideLabel}) x${o.quantity}</td>
+            <td class="mono">$${Number(o.limit_price).toFixed(2)}</td>
+            <td class="mono"><span class="badge badge-ok">${statusLabel}</span></td>
+          </tr>`);
+      });
+      document.getElementById('ordersBody').innerHTML = orderRows.length
+        ? orderRows.join('')
+        : '<tr><td colspan="4" class="muted">暂无预演订单或活动挂单</td></tr>';
+
+      // Journal & Attribution
+      const trades = journal.trades || [];
+      const revByTrade = {};
+      ((journal.discipline_report || {}).revisions || []).forEach(r => {
+        revByTrade[r.trade_id] = revByTrade[r.trade_id] || [];
+        revByTrade[r.trade_id].push(r.classification);
+      });
+      document.getElementById('journalBody').innerHTML = trades.length
+        ? trades.map(t => {
+            const a = t.attribution || {};
+            const revs = revByTrade[t.trade_id] || [];
+            const discBadge = revs.includes('DISCIPLINE_LOOSEN')
+              ? '<span class="badge badge-err">放宽止损</span>'
+              : (revs.includes('DISCIPLINE_TIGHTEN') ? '<span class="badge badge-ok">收紧保护</span>' : '<span class="muted">严守纪律</span>');
+            const exitPx = t.avg_exit_fill !== null ? `$${Number(t.avg_exit_fill).toFixed(2)}` : '-';
+            const stratLabel = tMap(STRATEGY_LABELS, t.strategy_tag);
+            const statusLabel = tMap(TRADE_STATUS_LABELS, t.status);
+            return `
+              <tr>
+                <td class="mono">${t.trade_id}<br><span class="muted">${t.symbol} · ${stratLabel} (${t.open_qty})</span></td>
+                <td><span class="badge ${t.status === 'OPEN' ? 'badge-ok' : 'badge-warn'}">${statusLabel}</span></td>
+                <td class="mono">$${Number(t.avg_entry_fill).toFixed(2)} → ${exitPx}</td>
+                <td class="mono ${clsPnl(a.delta_pnl_usd)}">${fmtUsd(a.delta_pnl_usd)}</td>
+                <td class="mono ${clsPnl(a.gamma_pnl_usd)}">${fmtUsd(a.gamma_pnl_usd)}</td>
+                <td class="mono ${clsPnl(a.theta_pnl_usd)}">${fmtUsd(a.theta_pnl_usd)}</td>
+                <td class="mono ${clsPnl(a.vega_pnl_usd)}">${fmtUsd(a.vega_pnl_usd)}</td>
+                <td class="mono ${clsPnl(a.total_slippage_usd)}">${fmtUsd(a.total_slippage_usd)}</td>
+                <td class="mono ${clsPnl(t.realized_net_pnl_usd)}">${fmtUsd(t.realized_net_pnl_usd)}</td>
+                <td>${discBadge}</td>
+              </tr>`;
+          }).join('')
+        : '<tr><td colspan="10" class="muted">暂无交易记录</td></tr>';
+    }
+
+    async function postJson(url, body) {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {}),
+      });
+      return await resp.json();
+    }
+
+    async function emergencyAction(ep, body) {
+      if (ep === 'cancel_all' && !confirm('确认撤销全部活动挂单吗？')) return;
+      await postJson('/api/emergency/' + ep, body);
+      await refreshOnce();
+    }
+
+    async function togglePauseGuardians() {
+      const paused = !!(latestState && latestState.meta && latestState.meta.guardians_paused);
+      await postJson('/api/emergency/' + (paused ? 'resume_guardians' : 'pause_guardians'), {});
+      await refreshOnce();
+    }
+
+    async function flattenTarget(id) {
+      if (!confirm(`确认对 ${id} 执行紧急平仓吗？`)) return;
+      await postJson('/api/emergency/flatten', { id });
+      await refreshOnce();
+    }
+
+    async function flattenAll() {
+      if (!confirm('确认对所有持仓执行紧急一键全平吗？')) return;
+      await postJson('/api/emergency/flatten', { all: true });
+      await refreshOnce();
+    }
+
+    async function ackAllAlerts() {
+      await postJson('/api/tool/ack_alerts', {});
+      await refreshOnce();
+    }
+
+    async function refreshOnce() {
+      const res = await fetch('/api/state');
+      renderState(await res.json());
+    }
+
+    function connectSSE() {
+      const es = new EventSource('/api/events');
+      es.onmessage = (ev) => {
+        try { renderState(JSON.parse(ev.data)); } catch (e) {}
+      };
+      es.onerror = () => {
+        es.close();
+        setTimeout(connectSSE, 3000);
+      };
+    }
+
+    refreshOnce();
+    connectSSE();
+  </script>
+</body>
+</html>

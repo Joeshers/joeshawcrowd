@@ -1,0 +1,2683 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>期权本身价值定价器 · Option Pricer (IV / 小时级到期 / 现价)</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #131a26;
+      --surface-2: #182233;
+      --surface-3: #1f2b40;
+      --border: #253349;
+      --border-strong: #344766;
+      --text: #e6edf7;
+      --text-muted: #93a4be;
+      --text-dim: #647694;
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 12% 0%, #131f35 0%, var(--bg) 45%);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 20px 44px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--cyan);
+      background: var(--cyan-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .time-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+    }
+
+    .time-banner.expired {
+      border-color: rgba(244, 63, 94, 0.5);
+      background: rgba(244, 63, 94, 0.08);
+    }
+
+    .time-pill {
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .time-banner.expired .time-pill {
+      color: var(--rose);
+    }
+
+    /* Layout Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Form Controls */
+    .form-section {
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .form-section:last-child {
+      padding-bottom: 0;
+      margin-bottom: 0;
+      border-bottom: none;
+    }
+
+    .field-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .field:last-child { margin-bottom: 0; }
+
+    .field label {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    input[type="number"],
+    input[type="date"],
+    select {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 8px 10px;
+      font-size: 14px;
+      font-family: var(--mono);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    select {
+      font-family: var(--sans);
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .chip-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-family: var(--mono);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .chip-btn:hover {
+      background: var(--surface-3);
+      color: var(--text);
+      border-color: var(--cyan);
+    }
+
+    .chip-btn.active {
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+
+    .checkbox-row input {
+      accent-color: var(--cyan);
+      width: 15px;
+      height: 15px;
+    }
+
+    .seg-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .seg-btn.active {
+      background: var(--cyan-soft);
+      color: var(--cyan);
+    }
+
+    .error-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--rose-soft);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #fda4af;
+      font-size: 12px;
+    }
+
+    /* Right Column Output */
+    .output-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .option-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 780px) {
+      .option-cards {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .opt-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .opt-card.call { border-top: 3px solid var(--emerald); }
+    .opt-card.put { border-top: 3px solid var(--rose); }
+
+    .opt-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .opt-name {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .opt-card.call .opt-name { color: var(--emerald); }
+    .opt-card.put .opt-name { color: var(--rose); }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--mono);
+    }
+
+    .badge-itm { background: var(--emerald-soft); color: var(--emerald); border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge-atm { background: var(--cyan-soft); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .badge-otm { background: rgba(148, 163, 184, 0.14); color: var(--text-muted); border: 1px solid var(--border-strong); }
+
+    .price-hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .price-main {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .price-contract {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Value decomposition bar */
+    .decomp-bar-wrap {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .decomp-bar {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      overflow: hidden;
+      display: flex;
+      margin-bottom: 8px;
+    }
+
+    .decomp-intrinsic {
+      background: var(--cyan);
+      transition: width 0.2s ease;
+    }
+
+    .decomp-time-call {
+      background: var(--emerald);
+      transition: width 0.2s ease;
+    }
+
+    .decomp-time-put {
+      background: var(--rose);
+      transition: width 0.2s ease;
+    }
+
+    .decomp-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .decomp-labels strong {
+      color: var(--text);
+    }
+
+    .meta-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+
+    .meta-box {
+      background: var(--surface-2);
+      border-radius: 7px;
+      padding: 7px 9px;
+    }
+
+    .meta-box span {
+      display: block;
+      color: var(--text-dim);
+      font-size: 11px;
+    }
+
+    .meta-box strong {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    .greeks-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .greek-cell {
+      background: rgba(24, 34, 51, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .greek-cell span {
+      color: var(--text-muted);
+    }
+
+    .mkt-compare {
+      border-top: 1px dashed var(--border-strong);
+      padding-top: 10px;
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      gap: 10px;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .mkt-result {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    /* Straddle Strip */
+    .straddle-strip {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.1), rgba(56, 189, 248, 0.06));
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 12px;
+      padding: 13px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .straddle-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--amber);
+      margin-bottom: 2px;
+    }
+
+    .straddle-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 13px;
+    }
+
+    .straddle-metrics .item span {
+      color: var(--text-muted);
+      font-size: 11px;
+      display: block;
+    }
+
+    /* Tabs & Analytics */
+    .tabs-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .tab-buttons {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--cyan-soft);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: var(--cyan);
+    }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* SVG Chart */
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: 310px;
+      display: block;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 3px;
+      border-radius: 2px;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      display: none;
+      background: rgba(11, 15, 23, 0.95);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      z-index: 10;
+      min-width: 185px;
+    }
+
+    /* Tables */
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.data-table th,
+    table.data-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    table.data-table th {
+      color: var(--text-muted);
+      font-family: var(--sans);
+      font-weight: 600;
+      background: var(--surface-2);
+    }
+
+    table.data-table th:first-child,
+    table.data-table td:first-child {
+      text-align: left;
+    }
+
+    table.data-table tr.highlight-row td {
+      background: rgba(56, 189, 248, 0.09);
+    }
+
+    table.data-table td.highlight-cell {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--cyan);
+      font-weight: 700;
+      outline: 1px solid rgba(56, 189, 248, 0.45);
+    }
+
+    .matrix-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .c-emerald { color: var(--emerald); }
+    .c-rose { color: var(--rose); }
+    .c-cyan { color: var(--cyan); }
+    .c-amber { color: var(--amber); }
+    .c-muted { color: var(--text-muted); }
+
+    /* Market Sync Panel */
+    .sync-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .sync-btn {
+      background: var(--cyan-soft);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: var(--cyan);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .sync-btn:hover {
+      background: rgba(56, 189, 248, 0.24);
+    }
+
+    .sync-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .sync-summary {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .curve-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .curve-pill {
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-family: var(--mono);
+      color: var(--text);
+    }
+
+    .exdiv-alert {
+      margin-top: 8px;
+      padding: 7px 9px;
+      border-radius: 7px;
+      background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      color: #fde68a;
+      font-size: 11.5px;
+      display: none;
+    }
+
+    .exdiv-alert .btn-row {
+      margin-top: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <h1>
+          期权本身价值定价器
+          <span class="brand-badge">BSM + CRR American</span>
+        </h1>
+        <p>根据隐含波动率 (IV)、到期日期与精确小时、标的股票现价实时计算理论价值、内在/时间价值拆解与希腊字母</p>
+      </div>
+      <div id="timeBanner" class="time-banner">
+        <span class="time-pill mono" id="remSummary">剩余 -- 小时</span>
+        <span class="c-muted">|</span>
+        <span class="mono" id="tYearsDisplay">T = -- 年</span>
+        <span class="c-muted">|</span>
+        <span class="mono c-muted" id="clockWindowDisplay">-- -> --</span>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <!-- Left Inputs Panel -->
+      <aside class="card">
+        <div class="card-title">
+          <span>参数设置</span>
+          <span class="mono c-cyan" id="atmHint">ATM = $608.45</span>
+        </div>
+
+        <div class="form-section">
+          <div class="field">
+            <label>
+              <span>美股 / QQQ 市场参数同步</span>
+              <span id="syncStatusBadge" class="mono c-cyan" style="font-size: 11px;">内置美债/QQQ基准</span>
+            </label>
+            <div class="sync-row">
+              <input id="symbolInput" type="text" value="QQQ" style="text-transform: uppercase; width: 100%; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 8px; color: var(--text); padding: 8px 10px; font-size: 14px; font-family: var(--mono); outline: none;" />
+              <button type="button" id="syncBtn" class="sync-btn">同步实时 r &amp; q</button>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="chip-btn active" data-symbol-chip="QQQ">QQQ</button>
+              <button type="button" class="chip-btn" data-symbol-chip="SPY">SPY</button>
+              <button type="button" class="chip-btn" data-symbol-chip="NVDA">NVDA</button>
+              <button type="button" class="chip-btn" data-symbol-chip="AAPL">AAPL</button>
+              <button type="button" class="chip-btn" data-symbol-chip="TSLA">TSLA</button>
+            </div>
+          </div>
+
+          <label class="checkbox-row" for="autoTermRateCheck" style="margin-top: 8px; margin-bottom: 4px; font-size: 12px;">
+            <input id="autoTermRateCheck" type="checkbox" checked />
+            <span>无风险利率按到期期限自动匹配美债曲线</span>
+          </label>
+          <div class="mono c-cyan" id="matchedTenorHint" style="font-size: 11px; margin-bottom: 4px;">匹配期限: --</div>
+
+          <div class="sync-summary">
+            <div id="divSummaryText" class="mono">QQQ TTM 分红: $3.091/股 · 连续 q=0.51%</div>
+            <div id="curveSummaryHeader" style="margin-top: 4px;">美国国债曲线 (FRED 2026-11-19):</div>
+            <div id="curvePills" class="curve-pills"></div>
+            <div id="syncHintText" style="margin-top: 6px; font-size: 11px; color: var(--text-dim);"></div>
+            <div id="exDivAlert" class="exdiv-alert">
+              <div id="exDivAlertText"></div>
+              <div class="btn-row">
+                <button type="button" id="toggleZeroDivBtn" class="chip-btn">本次到期前无除息 -> 暂设 q=0%</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="field-grid-2">
+            <div class="field">
+              <label for="spotInput">股票现价 S ($)</label>
+              <input id="spotInput" type="number" step="0.01" min="0.01" value="608.45" />
+            </div>
+            <div class="field">
+              <label for="strikeInput">行权价 K ($)</label>
+              <input id="strikeInput" type="number" step="0.5" min="0.01" value="608.5" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="chip-btn" data-strike-delta="-5">-5</button>
+            <button type="button" class="chip-btn" data-strike-delta="-1">-1</button>
+            <button type="button" class="chip-btn active" id="atmBtn">=ATM</button>
+            <button type="button" class="chip-btn" data-strike-delta="1">+1</button>
+            <button type="button" class="chip-btn" data-strike-delta="5">+5</button>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="field">
+            <label for="ivInput">
+              <span>隐含波动率 IV (%)</span>
+              <span class="mono c-cyan" id="ivReadout">22.00%</span>
+            </label>
+            <div class="field-grid-2" style="grid-template-columns: 110px 1fr; align-items: center;">
+              <input id="ivInput" type="number" step="0.1" min="0" max="500" value="22" />
+              <input id="ivSlider" type="range" min="1" max="200" step="0.5" value="22" />
+            </div>
+          </div>
+
+          <div class="field-grid-3">
+            <div class="field">
+              <label for="rateInput">无风险利率 r (%)</label>
+              <input id="rateInput" type="number" step="0.05" min="-10" max="50" value="4.5" />
+            </div>
+            <div class="field">
+              <label for="divInput">股息率 q (%)</label>
+              <input id="divInput" type="number" step="0.05" min="0" max="50" value="0" />
+            </div>
+            <div class="field">
+              <label for="multInput">合约乘数</label>
+              <input id="multInput" type="number" step="1" min="1" value="100" />
+            </div>
+          </div>
+
+          <div class="field" style="margin-top: 8px;">
+            <label>定价模型</label>
+            <div class="seg-group">
+              <button type="button" class="seg-btn active" data-model="bsm">Black-Scholes 欧式</button>
+              <button type="button" class="seg-btn" data-model="american">CRR 二叉树 美式</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="field">
+            <label for="tzSelect">市场时区</label>
+            <select id="tzSelect">
+              <option value="America/New_York" selected>America/New_York (美东 ET · 自动夏令时)</option>
+              <option value="Asia/Shanghai">Asia/Shanghai (北京 CST · UTC+8)</option>
+              <option value="UTC">UTC (世界协调时)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>到期日期与时间（精确到小时）</label>
+            <div class="field-grid-2" style="grid-template-columns: 1.25fr 0.75fr;">
+              <input id="expDateInput" type="date" />
+              <select id="expHourSelect"></select>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="chip-btn" data-exp-preset="2h">+2h</button>
+              <button type="button" class="chip-btn" data-exp-preset="6h">+6h</button>
+              <button type="button" class="chip-btn" data-exp-preset="24h">+24h</button>
+              <button type="button" class="chip-btn" data-exp-preset="nextTrading16">下个交易日16:00</button>
+              <button type="button" class="chip-btn" data-exp-preset="friday16">本周五16:00</button>
+              <button type="button" class="chip-btn" data-exp-preset="7d">+7天</button>
+            </div>
+          </div>
+
+          <div class="field" style="margin-top: 10px;">
+            <label class="checkbox-row" for="realtimeCheck">
+              <input id="realtimeCheck" type="checkbox" checked />
+              <span>估值时间使用当前实时时间 (每10秒刷新)</span>
+            </label>
+            <div id="customValWrap" class="field-grid-3" style="display: none;">
+              <input id="valDateInput" type="date" />
+              <select id="valHourSelect"></select>
+              <select id="valMinSelect"></select>
+            </div>
+            <div id="realtimeValText" class="mono c-muted" style="font-size: 12px;">当前估值时间: --</div>
+          </div>
+
+          <div id="inputErrorBanner" class="error-banner"></div>
+        </div>
+      </aside>
+
+      <!-- Right Results & Charts -->
+      <main class="output-stack">
+        <!-- Call & Put Cards -->
+        <section class="option-cards">
+          <!-- CALL CARD -->
+          <div class="opt-card call">
+            <div class="opt-head">
+              <div class="opt-name">CALL 看涨期权</div>
+              <span id="callMoneyness" class="badge badge-atm">ATM</span>
+            </div>
+            <div class="price-hero">
+              <div>
+                <div class="price-main mono c-emerald" id="callPrice">$--</div>
+                <div class="c-muted" style="font-size: 12px;">理论价值 (每股)</div>
+              </div>
+              <div style="text-align: right;">
+                <div class="price-contract mono" id="callContract">合约: $--</div>
+                <div class="c-muted mono" style="font-size: 11px;" id="callEarlyEx">美式溢价: $0.0000</div>
+              </div>
+            </div>
+
+            <div class="decomp-bar-wrap">
+              <div class="decomp-bar">
+                <div id="callIntBar" class="decomp-intrinsic" style="width: 0%;"></div>
+                <div id="callTimeBar" class="decomp-time-call" style="width: 100%;"></div>
+              </div>
+              <div class="decomp-labels mono">
+                <span>内在价值: <strong id="callIntrinsic">$--</strong></span>
+                <span>时间价值: <strong id="callTimeVal">$--</strong></span>
+              </div>
+            </div>
+
+            <div class="meta-strip">
+              <div class="meta-box">
+                <span>盈亏平衡点</span>
+                <strong id="callBE">$--</strong>
+              </div>
+              <div class="meta-box">
+                <span>实值概率 P(ITM)</span>
+                <strong id="callProb">--%</strong>
+              </div>
+              <div class="meta-box">
+                <span>1σ 波动区间</span>
+                <strong id="callMove">±$--</strong>
+              </div>
+            </div>
+
+            <div class="greeks-grid mono">
+              <div class="greek-cell"><span>Delta</span><strong id="callDelta">--</strong></div>
+              <div class="greek-cell"><span>Gamma</span><strong id="callGamma">--</strong></div>
+              <div class="greek-cell"><span>Vega/1%</span><strong id="callVega">--</strong></div>
+              <div class="greek-cell"><span>Theta/天</span><strong id="callThetaDay">--</strong></div>
+              <div class="greek-cell"><span>Theta/时</span><strong id="callThetaHr">--</strong></div>
+              <div class="greek-cell"><span>Rho/1%</span><strong id="callRho">--</strong></div>
+            </div>
+
+            <div class="mkt-compare">
+              <input id="mktCallInput" type="number" step="0.01" min="0" placeholder="市场价对比/反推IV" />
+              <div class="mkt-result mono" id="mktCallOut">
+                <span class="c-muted">输入市场报价可计算价差与隐含 IV</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- PUT CARD -->
+          <div class="opt-card put">
+            <div class="opt-head">
+              <div class="opt-name">PUT 看跌期权</div>
+              <span id="putMoneyness" class="badge badge-atm">ATM</span>
+            </div>
+            <div class="price-hero">
+              <div>
+                <div class="price-main mono c-rose" id="putPrice">$--</div>
+                <div class="c-muted" style="font-size: 12px;">理论价值 (每股)</div>
+              </div>
+              <div style="text-align: right;">
+                <div class="price-contract mono" id="putContract">合约: $--</div>
+                <div class="c-muted mono" style="font-size: 11px;" id="putEarlyEx">美式溢价: $0.0000</div>
+              </div>
+            </div>
+
+            <div class="decomp-bar-wrap">
+              <div class="decomp-bar">
+                <div id="putIntBar" class="decomp-intrinsic" style="width: 0%;"></div>
+                <div id="putTimeBar" class="decomp-time-put" style="width: 100%;"></div>
+              </div>
+              <div class="decomp-labels mono">
+                <span>内在价值: <strong id="putIntrinsic">$--</strong></span>
+                <span>时间价值: <strong id="putTimeVal">$--</strong></span>
+              </div>
+            </div>
+
+            <div class="meta-strip">
+              <div class="meta-box">
+                <span>盈亏平衡点</span>
+                <strong id="putBE">$--</strong>
+              </div>
+              <div class="meta-box">
+                <span>实值概率 P(ITM)</span>
+                <strong id="putProb">--%</strong>
+              </div>
+              <div class="meta-box">
+                <span>1σ 波动区间</span>
+                <strong id="putMove">±$--</strong>
+              </div>
+            </div>
+
+            <div class="greeks-grid mono">
+              <div class="greek-cell"><span>Delta</span><strong id="putDelta">--</strong></div>
+              <div class="greek-cell"><span>Gamma</span><strong id="putGamma">--</strong></div>
+              <div class="greek-cell"><span>Vega/1%</span><strong id="putVega">--</strong></div>
+              <div class="greek-cell"><span>Theta/天</span><strong id="putThetaDay">--</strong></div>
+              <div class="greek-cell"><span>Theta/时</span><strong id="putThetaHr">--</strong></div>
+              <div class="greek-cell"><span>Rho/1%</span><strong id="putRho">--</strong></div>
+            </div>
+
+            <div class="mkt-compare">
+              <input id="mktPutInput" type="number" step="0.01" min="0" placeholder="市场价对比/反推IV" />
+              <div class="mkt-result mono" id="mktPutOut">
+                <span class="c-muted">输入市场报价可计算价差与隐含 IV</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Straddle Summary Strip -->
+        <section class="straddle-strip">
+          <div>
+            <div class="straddle-title">STRADDLE 同行权价双买 (Call + Put)</div>
+            <div class="c-muted mono" style="font-size: 12px;" id="straddleBE">盈亏平衡区间: $-- ~ $--</div>
+          </div>
+          <div class="straddle-metrics mono">
+            <div class="item"><span>理论价值</span><strong id="straddlePrice" class="c-amber">$--</strong></div>
+            <div class="item"><span>时间价值</span><strong id="straddleTimeVal">$--</strong></div>
+            <div class="item"><span>合约价值</span><strong id="straddleContract">$--</strong></div>
+            <div class="item"><span>净 Delta</span><strong id="straddleDelta">--</strong></div>
+            <div class="item"><span>Theta / 小时</span><strong id="straddleThetaHr">--</strong></div>
+            <div class="item"><span>Vega / 1%</span><strong id="straddleVega">--</strong></div>
+          </div>
+        </section>
+
+        <!-- Analytics Tabs -->
+        <section class="card">
+          <div class="tabs-header">
+            <div class="tab-buttons">
+              <button type="button" class="tab-btn active" data-tab="decay">时间衰减曲线 (Hourly Decay)</button>
+              <button type="button" class="tab-btn" data-tab="matrix">情景定价矩阵</button>
+              <button type="button" class="tab-btn" data-tab="ladder">行权价链 (Strike Ladder)</button>
+            </div>
+          </div>
+
+          <!-- Tab 1: Decay Curve -->
+          <div id="tab-decay" class="tab-pane active">
+            <div class="chart-legend">
+              <span><i class="legend-dot" style="background: var(--emerald);"></i>Call 理论价值</span>
+              <span><i class="legend-dot" style="background: var(--emerald); opacity: 0.45; border-bottom: 1px dashed var(--emerald);"></i>Call 时间价值</span>
+              <span><i class="legend-dot" style="background: var(--rose);"></i>Put 理论价值</span>
+              <span><i class="legend-dot" style="background: var(--rose); opacity: 0.45; border-bottom: 1px dashed var(--rose);"></i>Put 时间价值</span>
+            </div>
+            <div class="chart-wrap">
+              <svg id="decaySvg" class="chart-svg" viewBox="0 0 840 310" preserveAspectRatio="none"></svg>
+              <div id="decayTooltip" class="chart-tooltip mono"></div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Sensitivity Matrix -->
+          <div id="tab-matrix" class="tab-pane">
+            <div class="matrix-controls">
+              <div class="seg-group" style="width: auto;">
+                <button type="button" class="seg-btn active" data-mat-mode="spot_time">现价 × 剩余时间</button>
+                <button type="button" class="seg-btn" data-mat-mode="spot_iv">现价 × IV</button>
+              </div>
+              <div class="seg-group" style="width: auto;">
+                <button type="button" class="seg-btn active" data-mat-opt="call">Call</button>
+                <button type="button" class="seg-btn" data-mat-opt="put">Put</button>
+                <button type="button" class="seg-btn" data-mat-opt="straddle">Straddle</button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table id="matrixTable" class="data-table"></table>
+            </div>
+          </div>
+
+          <!-- Tab 3: Strike Ladder -->
+          <div id="tab-ladder" class="tab-pane">
+            <div class="table-scroll">
+              <table id="ladderTable" class="data-table"></table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+// === PRICER_ENGINE_START ===
+const HOURS_PER_YEAR = 365.0 * 24.0;
+const SQRT_2PI = Math.sqrt(2.0 * Math.PI);
+const INV_SQRT_PI = 1.0 / Math.sqrt(Math.PI);
+
+/**
+ * High-precision complementary error function erfc(x) via Cody's rational Chebyshev approximation (~1e-15).
+ */
+function erfcCody(x) {
+  const z = Math.abs(x);
+  if (z <= 0.46875) {
+    const a = [
+      3.16112374387056560e00,
+      1.13864154151050156e02,
+      3.77485237685302021e02,
+      3.20937758913846947e03,
+      1.85777706184603153e-01,
+    ];
+    const b = [
+      2.36012909523441209e01,
+      2.44024637934444173e02,
+      1.28261652607737228e03,
+      2.84423683343917062e03,
+    ];
+    const y = z * z;
+    let xnum = a[4] * y;
+    let xden = y;
+    for (let i = 0; i < 3; i += 1) {
+      xnum = (xnum + a[i]) * y;
+      xden = (xden + b[i]) * y;
+    }
+    const erf = (x * (xnum + a[3])) / (xden + b[3]);
+    return 1.0 - erf;
+  }
+  if (z <= 4.0) {
+    const c = [
+      5.64188496988670089e-01,
+      8.88314979438837594e00,
+      6.61191906371416295e01,
+      2.98635138197400131e02,
+      8.81952221241769090e02,
+      1.71204761263407058e03,
+      2.05107837782607147e03,
+      1.23033935479799725e03,
+      2.15311535474403846e-08,
+    ];
+    const d = [
+      1.57449261107098347e01,
+      1.17693950891312499e02,
+      5.37181101862009858e02,
+      1.62138957456669019e03,
+      3.29079923573345963e03,
+      4.36261909014324716e03,
+      3.43936767414372164e03,
+      1.23033935480374942e03,
+    ];
+    let xnum = c[8] * z;
+    let xden = z;
+    for (let i = 0; i < 7; i += 1) {
+      xnum = (xnum + c[i]) * z;
+      xden = (xden + d[i]) * z;
+    }
+    const res = (Math.exp(-z * z) * (xnum + c[7])) / (xden + d[7]);
+    return x < 0 ? 2.0 - res : res;
+  }
+  if (z < 26.543) {
+    const p = [
+      3.05326634961232344e-01,
+      3.60344899949804439e-01,
+      1.25781726111229246e-01,
+      1.60837851487422766e-02,
+      6.58749161529837803e-04,
+      1.63153871373020978e-02,
+    ];
+    const q = [
+      2.56852019228982231e00,
+      1.87295284992346047e00,
+      5.27905102951428412e-01,
+      6.05183413124413191e-02,
+      2.33520497626869185e-03,
+    ];
+    const y = 1.0 / (z * z);
+    let xnum = p[5] * y;
+    let xden = y;
+    for (let i = 0; i < 4; i += 1) {
+      xnum = (xnum + p[i]) * y;
+      xden = (xden + q[i]) * y;
+    }
+    const corr = (y * (xnum + p[4])) / (xden + q[4]);
+    const res = (Math.exp(-z * z) * (INV_SQRT_PI - corr)) / z;
+    return x < 0 ? 2.0 - res : res;
+  }
+  return x < 0 ? 2.0 : 0.0;
+}
+
+function normPdf(x) {
+  return Math.exp(-0.5 * x * x) / SQRT_2PI;
+}
+
+function normCdf(x) {
+  return 0.5 * erfcCody(-x * Math.SQRT1_2);
+}
+
+const _dtfCache = new Map();
+
+function _getFormatter(timeZone) {
+  if (!_dtfCache.has(timeZone)) {
+    _dtfCache.set(
+      timeZone,
+      new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        hourCycle: "h23",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      })
+    );
+  }
+  return _dtfCache.get(timeZone);
+}
+
+function getZonedParts(utcMs, timeZone) {
+  const parts = _getFormatter(timeZone).formatToParts(new Date(utcMs));
+  const map = {};
+  for (let i = 0; i < parts.length; i += 1) {
+    map[parts[i].type] = parts[i].value;
+  }
+  let hour = Number(map.hour);
+  if (hour === 24) hour = 0;
+  return {
+    year: Number(map.year),
+    month: Number(map.month),
+    day: Number(map.day),
+    hour,
+    minute: Number(map.minute),
+    second: Number(map.second),
+  };
+}
+
+function _getZoneOffsetMs(utcMs, timeZone) {
+  const p = getZonedParts(utcMs, timeZone);
+  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second, 0);
+  return asUtc - utcMs;
+}
+
+/**
+ * Convert wall-clock (year, month 1-12, day, hour, minute) in an IANA timeZone to UTC epoch ms.
+ * Matches Python ZoneInfo fold=0 across DST transitions via 2-pass Intl offset convergence.
+ */
+function zonedDateTimeToUtcMs(year, month, day, hour, minute, timeZone) {
+  const targetGuess = Date.UTC(year, month - 1, day, hour, minute, 0, 0);
+  const offset1 = _getZoneOffsetMs(targetGuess, timeZone);
+  const cand1 = targetGuess - offset1;
+  const offset2 = _getZoneOffsetMs(cand1, timeZone);
+  return targetGuess - offset2;
+}
+
+function _validatePricingInputs(spot, strike, tYears, iv, optionType, rate, dividendYield) {
+  const opt = String(optionType).trim().toLowerCase();
+  if (opt !== "call" && opt !== "put") {
+    throw new Error(`optionType must be 'call' or 'put', got '${optionType}'`);
+  }
+  const nums = [spot, strike, tYears, iv, rate, dividendYield];
+  for (let i = 0; i < nums.length; i += 1) {
+    if (!Number.isFinite(nums[i])) {
+      throw new Error("All pricing inputs must be finite numbers.");
+    }
+  }
+  if (spot <= 0 || strike <= 0) {
+    throw new Error("spot and strike must be > 0.");
+  }
+  if (tYears < 0 || iv < 0) {
+    throw new Error("tYears and iv must be >= 0.");
+  }
+  return opt;
+}
+
+function _expiredGreeks(spot, strike, opt) {
+  let price;
+  let delta;
+  let prob_itm;
+  if (opt === "call") {
+    price = Math.max(spot - strike, 0.0);
+    if (spot > strike) {
+      delta = 1.0;
+      prob_itm = 1.0;
+    } else if (spot === strike) {
+      delta = 0.5;
+      prob_itm = 0.5;
+    } else {
+      delta = 0.0;
+      prob_itm = 0.0;
+    }
+  } else {
+    price = Math.max(strike - spot, 0.0);
+    if (spot < strike) {
+      delta = -1.0;
+      prob_itm = 1.0;
+    } else if (spot === strike) {
+      delta = -0.5;
+      prob_itm = 0.5;
+    } else {
+      delta = 0.0;
+      prob_itm = 0.0;
+    }
+  }
+  return {
+    price,
+    delta,
+    gamma: 0.0,
+    vega: 0.0,
+    theta_annual: 0.0,
+    theta_per_day: 0.0,
+    theta_per_hour: 0.0,
+    rho: 0.0,
+    prob_itm,
+  };
+}
+
+function bsmPriceAndGreeks(spot, strike, tYears, iv, optionType, rate = 0.045, dividendYield = 0.0) {
+  const opt = _validatePricingInputs(spot, strike, tYears, iv, optionType, rate, dividendYield);
+  if (tYears <= 0.0) {
+    return _expiredGreeks(spot, strike, opt);
+  }
+
+  const dfQ = Math.exp(-dividendYield * tYears);
+  const dfR = Math.exp(-rate * tYears);
+
+  if (iv <= 0.0) {
+    const fwdDiff = spot * dfQ - strike * dfR;
+    let price = 0.0;
+    let delta = 0.0;
+    let prob_itm = 0.0;
+    let theta_annual = 0.0;
+    let rho = 0.0;
+    if (opt === "call") {
+      price = Math.max(fwdDiff, 0.0);
+      if (fwdDiff > 0.0) {
+        delta = dfQ;
+        prob_itm = 1.0;
+        theta_annual = dividendYield * spot * dfQ - rate * strike * dfR;
+        rho = tYears * strike * dfR * 0.01;
+      } else if (fwdDiff === 0.0) {
+        delta = 0.5 * dfQ;
+        prob_itm = 0.5;
+      }
+    } else {
+      price = Math.max(-fwdDiff, 0.0);
+      if (fwdDiff < 0.0) {
+        delta = -dfQ;
+        prob_itm = 1.0;
+        theta_annual = rate * strike * dfR - dividendYield * spot * dfQ;
+        rho = -tYears * strike * dfR * 0.01;
+      } else if (fwdDiff === 0.0) {
+        delta = -0.5 * dfQ;
+        prob_itm = 0.5;
+      }
+    }
+    return {
+      price,
+      delta,
+      gamma: 0.0,
+      vega: 0.0,
+      theta_annual,
+      theta_per_day: theta_annual / 365.0,
+      theta_per_hour: theta_annual / HOURS_PER_YEAR,
+      rho,
+      prob_itm,
+    };
+  }
+
+  const sqrtT = Math.sqrt(tYears);
+  const volSqrtT = iv * sqrtT;
+  const d1 = (Math.log(spot / strike) + (rate - dividendYield + 0.5 * iv * iv) * tYears) / volSqrtT;
+  const d2 = d1 - volSqrtT;
+
+  const pdfD1 = normPdf(d1);
+  const cdfD1 = normCdf(d1);
+  const cdfD2 = normCdf(d2);
+  const cdfNegD1 = normCdf(-d1);
+  const cdfNegD2 = normCdf(-d2);
+
+  const gamma = (dfQ * pdfD1) / (spot * volSqrtT);
+  const vega = spot * dfQ * pdfD1 * sqrtT * 0.01;
+
+  let price;
+  let delta;
+  let theta_annual;
+  let rho;
+  let prob_itm;
+
+  if (opt === "call") {
+    price = spot * dfQ * cdfD1 - strike * dfR * cdfD2;
+    delta = dfQ * cdfD1;
+    theta_annual =
+      -(spot * dfQ * pdfD1 * iv) / (2.0 * sqrtT) -
+      rate * strike * dfR * cdfD2 +
+      dividendYield * spot * dfQ * cdfD1;
+    rho = strike * tYears * dfR * cdfD2 * 0.01;
+    prob_itm = cdfD2;
+  } else {
+    price = strike * dfR * cdfNegD2 - spot * dfQ * cdfNegD1;
+    delta = dfQ * (cdfD1 - 1.0);
+    theta_annual =
+      -(spot * dfQ * pdfD1 * iv) / (2.0 * sqrtT) +
+      rate * strike * dfR * cdfNegD2 -
+      dividendYield * spot * dfQ * cdfNegD1;
+    rho = -strike * tYears * dfR * cdfNegD2 * 0.01;
+    prob_itm = cdfNegD2;
+  }
+
+  return {
+    price,
+    delta,
+    gamma,
+    vega,
+    theta_annual,
+    theta_per_day: theta_annual / 365.0,
+    theta_per_hour: theta_annual / HOURS_PER_YEAR,
+    rho,
+    prob_itm,
+  };
+}
+
+function _crrEffectiveSteps(tYears, iv, rate, dividendYield, requestedSteps) {
+  let n = Math.max(Math.trunc(requestedSteps), 2);
+  if (n % 2 !== 0) n += 1;
+  if (iv <= 0.0 || tYears <= 0.0) return n;
+  const carry = Math.abs(rate - dividendYield);
+  if (carry > 0.0) {
+    const minSteps = Math.ceil(((carry / iv) ** 2) * tYears * 1.5) + 4;
+    if (minSteps > n) {
+      n = Math.min(minSteps, 2000);
+      if (n % 2 !== 0) n += 1;
+    }
+  }
+  return n;
+}
+
+function _crrTreePrice(spot, strike, tYears, iv, opt, rate, dividendYield, n, returnNodes = false) {
+  const dt = tYears / n;
+  const disc = Math.exp(-rate * dt);
+
+  if (iv <= 0.0) {
+    const stepGrowth = Math.exp((rate - dividendYield) * dt);
+    const sEnd = spot * Math.pow(stepGrowth, n);
+    let val = opt === "call" ? Math.max(sEnd - strike, 0.0) : Math.max(strike - sEnd, 0.0);
+    let v1 = val;
+    let v2 = val;
+    for (let i = n - 1; i >= 0; i -= 1) {
+      const sI = spot * Math.pow(stepGrowth, i);
+      const intr = opt === "call" ? Math.max(sI - strike, 0.0) : Math.max(strike - sI, 0.0);
+      val = Math.max(disc * val, intr);
+      if (i === 2) v2 = val;
+      if (i === 1) v1 = val;
+    }
+    if (returnNodes) {
+      return { price: val, v1d: v1, v1u: v1, v2dd: v2, v2ud: v2, v2uu: v2, u: 1.0, d: 1.0 };
+    }
+    return val;
+  }
+
+  const sqrtDt = Math.sqrt(dt);
+  const u = Math.exp(iv * sqrtDt);
+  const d = 1.0 / u;
+  const a = Math.exp((rate - dividendYield) * dt);
+  let p = (a - d) / (u - d);
+  p = Math.min(Math.max(p, 0.0), 1.0);
+  const q = 1.0 - p;
+
+  const v = new Float64Array(n + 1);
+  for (let j = 0; j <= n; j += 1) {
+    const sT = spot * Math.exp(iv * sqrtDt * (2.0 * j - n));
+    v[j] = opt === "call" ? Math.max(sT - strike, 0.0) : Math.max(strike - sT, 0.0);
+  }
+
+  let v1d = 0.0;
+  let v1u = 0.0;
+  let v2dd = 0.0;
+  let v2ud = 0.0;
+  let v2uu = 0.0;
+
+  for (let i = n - 1; i >= 0; i -= 1) {
+    for (let j = 0; j <= i; j += 1) {
+      const cont = disc * (p * v[j + 1] + q * v[j]);
+      const sI = spot * Math.exp(iv * sqrtDt * (2.0 * j - i));
+      const intr = opt === "call" ? Math.max(sI - strike, 0.0) : Math.max(strike - sI, 0.0);
+      v[j] = cont > intr ? cont : intr;
+    }
+    if (returnNodes) {
+      if (i === 2) {
+        v2dd = v[0];
+        v2ud = v[1];
+        v2uu = v[2];
+      } else if (i === 1) {
+        v1d = v[0];
+        v1u = v[1];
+      }
+    }
+  }
+
+  if (returnNodes) {
+    return { price: v[0], v1d, v1u, v2dd, v2ud, v2uu, u, d };
+  }
+  return v[0];
+}
+
+function crrAmericanPriceAndGreeks(
+  spot,
+  strike,
+  tYears,
+  iv,
+  optionType,
+  rate = 0.045,
+  dividendYield = 0.0,
+  steps = 200
+) {
+  const opt = _validatePricingInputs(spot, strike, tYears, iv, optionType, rate, dividendYield);
+  if (tYears <= 0.0) {
+    return _expiredGreeks(spot, strike, opt);
+  }
+
+  const n = _crrEffectiveSteps(tYears, iv, rate, dividendYield, steps);
+
+  if (iv <= 0.0) {
+    const price = _crrTreePrice(spot, strike, tYears, 0.0, opt, rate, dividendYield, n, false);
+    const dS = Math.max(spot * 1e-4, 1e-6);
+    const pUp = _crrTreePrice(spot + dS, strike, tYears, 0.0, opt, rate, dividendYield, n, false);
+    const pDn = _crrTreePrice(spot - dS, strike, tYears, 0.0, opt, rate, dividendYield, n, false);
+    const delta = (pUp - pDn) / (2.0 * dS);
+    const hT = Math.min(tYears * 0.01, 1.0 / HOURS_PER_YEAR);
+    let theta_annual = 0.0;
+    if (tYears > hT) {
+      const pTm = _crrTreePrice(spot, strike, tYears - hT, 0.0, opt, rate, dividendYield, n, false);
+      theta_annual = (pTm - price) / hT;
+    }
+    const dR = 1e-4;
+    const pRp = _crrTreePrice(spot, strike, tYears, 0.0, opt, rate + dR, dividendYield, n, false);
+    const pRm = _crrTreePrice(spot, strike, tYears, 0.0, opt, rate - dR, dividendYield, n, false);
+    const rho = ((pRp - pRm) / (2.0 * dR)) * 0.01;
+    const euro0 = bsmPriceAndGreeks(spot, strike, tYears, 0.0, opt, rate, dividendYield);
+    return {
+      price,
+      delta,
+      gamma: 0.0,
+      vega: 0.0,
+      theta_annual,
+      theta_per_day: theta_annual / 365.0,
+      theta_per_hour: theta_annual / HOURS_PER_YEAR,
+      rho,
+      prob_itm: euro0.prob_itm,
+    };
+  }
+
+  const res = _crrTreePrice(spot, strike, tYears, iv, opt, rate, dividendYield, n, true);
+  const sD = spot * res.d;
+  const sU = spot * res.u;
+  const sDd = spot * res.d * res.d;
+  const sUd = spot;
+  const sUu = spot * res.u * res.u;
+
+  const delta = (res.v1u - res.v1d) / (sU - sD);
+  const deltaUp = (res.v2uu - res.v2ud) / (sUu - sUd);
+  const deltaDn = (res.v2ud - res.v2dd) / (sUd - sDd);
+  const gamma = (deltaUp - deltaDn) / (0.5 * (sUu - sDd));
+
+  const dt = tYears / n;
+  const intrinsic = opt === "call" ? Math.max(spot - strike, 0.0) : Math.max(strike - spot, 0.0);
+  let theta_annual;
+  if (res.price <= intrinsic + 1e-12) {
+    const hT = Math.max(dt, 1e-6);
+    const pFwd = _crrTreePrice(spot, strike, tYears + hT, iv, opt, rate, dividendYield, n, false);
+    theta_annual = -(pFwd - res.price) / hT;
+  } else {
+    theta_annual = (res.v2ud - res.price) / (2.0 * dt);
+  }
+
+  const dIv = Math.min(1e-4, 0.1 * iv);
+  const pVp = _crrTreePrice(spot, strike, tYears, iv + dIv, opt, rate, dividendYield, n, false);
+  const pVm = _crrTreePrice(spot, strike, tYears, iv - dIv, opt, rate, dividendYield, n, false);
+  const vega = ((pVp - pVm) / (2.0 * dIv)) * 0.01;
+
+  const dR = 1e-4;
+  const pRp = _crrTreePrice(spot, strike, tYears, iv, opt, rate + dR, dividendYield, n, false);
+  const pRm = _crrTreePrice(spot, strike, tYears, iv, opt, rate - dR, dividendYield, n, false);
+  const rho = ((pRp - pRm) / (2.0 * dR)) * 0.01;
+
+  const sqrtT = Math.sqrt(tYears);
+  const d2 = (Math.log(spot / strike) + (rate - dividendYield - 0.5 * iv * iv) * tYears) / (iv * sqrtT);
+  const prob_itm = opt === "call" ? normCdf(d2) : normCdf(-d2);
+
+  return {
+    price: res.price,
+    delta,
+    gamma,
+    vega,
+    theta_annual,
+    theta_per_day: theta_annual / 365.0,
+    theta_per_hour: theta_annual / HOURS_PER_YEAR,
+    rho,
+    prob_itm,
+  };
+}
+
+function impliedVolatility(
+  marketPrice,
+  spot,
+  strike,
+  tYears,
+  optionType,
+  rate = 0.045,
+  dividendYield = 0.0,
+  model = "bsm",
+  steps = 200
+) {
+  const opt = _validatePricingInputs(spot, strike, tYears, 0.2, optionType, rate, dividendYield);
+  const mdl = String(model).trim().toLowerCase();
+  if (mdl !== "bsm" && mdl !== "american") {
+    throw new Error(`model must be 'bsm' or 'american', got '${model}'`);
+  }
+  if (tYears <= 0.0) {
+    throw new Error("期权已到期 (T=0)，无法反推 IV");
+  }
+  if (!Number.isFinite(marketPrice) || marketPrice <= 0.0) {
+    throw new Error("市场价格必须大于 0");
+  }
+
+  const priceAt = (sig) => {
+    if (mdl === "bsm") {
+      return bsmPriceAndGreeks(spot, strike, tYears, sig, opt, rate, dividendYield).price;
+    }
+    const n = _crrEffectiveSteps(tYears, sig, rate, dividendYield, steps);
+    return _crrTreePrice(spot, strike, tYears, sig, opt, rate, dividendYield, n, false);
+  };
+
+  const lowBound = priceAt(0.0);
+  if (marketPrice <= lowBound + 1e-9) {
+    throw new Error(`低于零波动下界 ($${lowBound.toFixed(4)})`);
+  }
+
+  const upperBound =
+    mdl === "bsm"
+      ? opt === "call"
+        ? spot * Math.exp(-dividendYield * tYears)
+        : strike * Math.exp(-rate * tYears)
+      : opt === "call"
+        ? spot
+        : strike;
+
+  if (marketPrice >= upperBound - 1e-9) {
+    throw new Error(`超出无套利上界 ($${upperBound.toFixed(4)})`);
+  }
+
+  let lo = 1e-6;
+  let hi = 10.0;
+  if (priceAt(lo) >= marketPrice) return lo;
+  while (priceAt(hi) < marketPrice && hi < 50.0) {
+    hi = Math.min(hi * 2.0, 50.0);
+  }
+  if (priceAt(hi) < marketPrice) {
+    throw new Error(`所需 IV 超过 ${hi * 100}%`);
+  }
+
+  // Bracketed Newton-Raphson with guaranteed bisection fallback.
+  let sig = Math.min(Math.max(0.25, lo), hi);
+  for (let iter = 0; iter < 100; iter += 1) {
+    const val = priceAt(sig);
+    const diff = val - marketPrice;
+    if (Math.abs(diff) < 1e-9 || hi - lo < 1e-9) {
+      return sig;
+    }
+    if (diff < 0) {
+      lo = sig;
+    } else {
+      hi = sig;
+    }
+
+    const vegaPerUnit = bsmPriceAndGreeks(spot, strike, tYears, sig, opt, rate, dividendYield).vega * 100.0;
+    let nextSig = Number.isFinite(vegaPerUnit) && vegaPerUnit > 1e-8 ? sig - diff / vegaPerUnit : 0.5 * (lo + hi);
+    if (!(nextSig > lo && nextSig < hi)) {
+      nextSig = 0.5 * (lo + hi);
+    }
+    sig = nextSig;
+  }
+  return 0.5 * (lo + hi);
+}
+
+/**
+ * Linearly interpolate continuous risk-free rate across US Treasury curve points,
+ * clamping smoothly below shortest tenor and above longest tenor.
+ */
+function interpolateYieldCurve(curvePoints, tYears) {
+  if (!Array.isArray(curvePoints) || curvePoints.length === 0) {
+    throw new Error("curvePoints cannot be empty.");
+  }
+  const tClamped = Math.max(Number(tYears), 0.0);
+  const pts = [...curvePoints].sort((a, b) => Number(a.tenor_years) - Number(b.tenor_years));
+  const first = pts[0];
+  const last = pts[pts.length - 1];
+
+  if (pts.length === 1 || tClamped <= Number(first.tenor_years)) {
+    return {
+      continuous_rate: Number(first.continuous_rate),
+      nominal_yield: Number(first.nominal_yield),
+      matched_tenor_desc: String(first.label),
+      as_of: String(first.as_of || ""),
+    };
+  }
+  if (tClamped >= Number(last.tenor_years)) {
+    return {
+      continuous_rate: Number(last.continuous_rate),
+      nominal_yield: Number(last.nominal_yield),
+      matched_tenor_desc: String(last.label),
+      as_of: String(last.as_of || ""),
+    };
+  }
+
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const pLo = pts[i];
+    const pHi = pts[i + 1];
+    const tLo = Number(pLo.tenor_years);
+    const tHi = Number(pHi.tenor_years);
+    if (tLo <= tClamped && tClamped <= tHi) {
+      if (Math.abs(tClamped - tLo) <= 1e-12) {
+        return {
+          continuous_rate: Number(pLo.continuous_rate),
+          nominal_yield: Number(pLo.nominal_yield),
+          matched_tenor_desc: String(pLo.label),
+          as_of: String(pLo.as_of || ""),
+        };
+      }
+      if (Math.abs(tClamped - tHi) <= 1e-12) {
+        return {
+          continuous_rate: Number(pHi.continuous_rate),
+          nominal_yield: Number(pHi.nominal_yield),
+          matched_tenor_desc: String(pHi.label),
+          as_of: String(pHi.as_of || ""),
+        };
+      }
+      const w = (tClamped - tLo) / (tHi - tLo);
+      const cont = Number(pLo.continuous_rate) + w * (Number(pHi.continuous_rate) - Number(pLo.continuous_rate));
+      const nom = Number(pLo.nominal_yield) + w * (Number(pHi.nominal_yield) - Number(pLo.nominal_yield));
+      const asOfLo = String(pLo.as_of || "");
+      const asOfHi = String(pHi.as_of || "");
+      return {
+        continuous_rate: cont,
+        nominal_yield: nom,
+        matched_tenor_desc: `${pLo.label} ~ ${pHi.label}`,
+        as_of: asOfLo >= asOfHi ? asOfLo : asOfHi,
+      };
+    }
+  }
+
+  return {
+    continuous_rate: Number(last.continuous_rate),
+    nominal_yield: Number(last.nominal_yield),
+    matched_tenor_desc: String(last.label),
+    as_of: String(last.as_of || ""),
+  };
+}
+// === PRICER_ENGINE_END ===
+
+// === UI_CONTROLLER_START ===
+(function () {
+  const $ = (id) => document.getElementById(id);
+
+  const EMBEDDED_US_MARKET_SNAPSHOT = {
+    symbol: "QQQ",
+    from_cache: true,
+    stale: false,
+    risk_free_curve: {
+      source: "FRED 内置基准",
+      as_of: "2026-11-19",
+      points: [
+        { series_id: "SOFR", label: "SOFR (O/N)", tenor_days: 1, tenor_years: 1.0 / 365.0, nominal_yield: 0.0391, continuous_rate: 365.0 * Math.log(1.0 + 0.0391 / 360.0), as_of: "2026-11-19" },
+        { series_id: "DGS1MO", label: "1M Treasury", tenor_days: 30, tenor_years: 30.0 / 365.0, nominal_yield: 0.0420, continuous_rate: 2.0 * Math.log(1.0 + 0.0420 / 2.0), as_of: "2026-11-19" },
+        { series_id: "DGS3MO", label: "3M Treasury", tenor_days: 91, tenor_years: 91.0 / 365.0, nominal_yield: 0.0434, continuous_rate: 2.0 * Math.log(1.0 + 0.0434 / 2.0), as_of: "2026-11-19" },
+        { series_id: "DGS6MO", label: "6M Treasury", tenor_days: 182, tenor_years: 182.0 / 365.0, nominal_yield: 0.0442, continuous_rate: 2.0 * Math.log(1.0 + 0.0442 / 2.0), as_of: "2026-11-19" },
+        { series_id: "DGS1", label: "1Y Treasury", tenor_days: 365, tenor_years: 1.0, nominal_yield: 0.0462, continuous_rate: 2.0 * Math.log(1.0 + 0.0462 / 2.0), as_of: "2026-11-19" },
+      ],
+    },
+    equity: {
+      symbol: "QQQ",
+      spot: 608.45,
+      spot_date: "2026-11-20",
+      ttm_cash_dividend: 3.091,
+      ttm_dividend_yield: 3.091 / 608.45,
+      continuous_dividend_yield: Math.log(1.0 + 3.091 / 608.45),
+      dividend_frequency: "quarterly",
+      next_ex_div_date: "2026-12-21",
+      next_ex_div_estimated: true,
+    },
+  };
+
+  const state = {
+    model: "bsm",
+    matMode: "spot_time",
+    matOpt: "call",
+    activeTab: "decay",
+    decayPoints: [],
+    lastResult: null,
+    marketData: EMBEDDED_US_MARKET_SNAPSHOT,
+    syncedDivPct: Math.log(1.0 + 3.091 / 608.45) * 100.0,
+    lastSyncedSpot: 608.45,
+  };
+
+  function pad2(n) {
+    return String(n).padStart(2, "0");
+  }
+
+  function formatPartsDate(p) {
+    return `${p.year}-${pad2(p.month)}-${pad2(p.day)}`;
+  }
+
+  function formatPartsDateTime(p) {
+    return `${p.year}-${pad2(p.month)}-${pad2(p.day)} ${pad2(p.hour)}:${pad2(p.minute)}`;
+  }
+
+  function populateTimeDropdowns() {
+    const expH = $("expHourSelect");
+    const valH = $("valHourSelect");
+    const valM = $("valMinSelect");
+    for (let h = 0; h < 24; h += 1) {
+      const opt1 = document.createElement("option");
+      opt1.value = String(h);
+      opt1.textContent = `${pad2(h)}:00`;
+      expH.appendChild(opt1);
+
+      const opt2 = document.createElement("option");
+      opt2.value = String(h);
+      opt2.textContent = `${pad2(h)}时`;
+      valH.appendChild(opt2);
+    }
+    for (let m = 0; m < 60; m += 1) {
+      const opt = document.createElement("option");
+      opt.value = String(m);
+      opt.textContent = `${pad2(m)}分`;
+      valM.appendChild(opt);
+    }
+  }
+
+  function getValuationUtcMs(tz) {
+    if ($("realtimeCheck").checked) {
+      return Date.now();
+    }
+    const dateStr = $("valDateInput").value;
+    if (!dateStr) return Date.now();
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const hr = Number($("valHourSelect").value || 0);
+    const min = Number($("valMinSelect").value || 0);
+    return zonedDateTimeToUtcMs(y, m, d, hr, min, tz);
+  }
+
+  function getExpiryUtcMs(tz) {
+    const dateStr = $("expDateInput").value;
+    if (!dateStr) return null;
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const hr = Number($("expHourSelect").value || 16);
+    return zonedDateTimeToUtcMs(y, m, d, hr, 0, tz);
+  }
+
+  function setExpiryFromUtcMs(utcMs, tz, roundHour = false) {
+    let targetMs = utcMs;
+    if (roundHour) {
+      const p0 = getZonedParts(targetMs, tz);
+      if (p0.minute >= 30) {
+        targetMs += (60 - p0.minute) * 60000;
+      } else {
+        targetMs -= p0.minute * 60000;
+      }
+    }
+    const p = getZonedParts(targetMs, tz);
+    $("expDateInput").value = formatPartsDate(p);
+    $("expHourSelect").value = String(p.hour);
+  }
+
+  function applyExpiryPreset(preset) {
+    const tz = $("tzSelect").value;
+    const valMs = getValuationUtcMs(tz);
+
+    if (preset === "2h" || preset === "6h" || preset === "24h") {
+      const hrs = Number(preset.replace("h", ""));
+      setExpiryFromUtcMs(valMs + hrs * 3600000, tz, true);
+      return;
+    }
+
+    if (preset === "7d") {
+      const p = getZonedParts(valMs, tz);
+      const baseDate = new Date(Date.UTC(p.year, p.month - 1, p.day));
+      baseDate.setUTCDate(baseDate.getUTCDate() + 7);
+      const expMs = zonedDateTimeToUtcMs(
+        baseDate.getUTCFullYear(),
+        baseDate.getUTCMonth() + 1,
+        baseDate.getUTCDate(),
+        16,
+        0,
+        tz
+      );
+      setExpiryFromUtcMs(expMs, tz, false);
+      return;
+    }
+
+    const p = getZonedParts(valMs, tz);
+    const cursor = new Date(Date.UTC(p.year, p.month - 1, p.day));
+    for (let offset = 0; offset <= 10; offset += 1) {
+      const cand = new Date(cursor.getTime());
+      cand.setUTCDate(cursor.getUTCDate() + offset);
+      const dow = cand.getUTCDay(); // 0=Sun, 5=Fri, 6=Sat
+      const isWeekday = dow >= 1 && dow <= 5;
+      const targetMatch = preset === "friday16" ? dow === 5 : isWeekday;
+      if (!targetMatch) continue;
+      const candMs = zonedDateTimeToUtcMs(
+        cand.getUTCFullYear(),
+        cand.getUTCMonth() + 1,
+        cand.getUTCDate(),
+        16,
+        0,
+        tz
+      );
+      if (candMs > valMs + 60000) {
+        setExpiryFromUtcMs(candMs, tz, false);
+        return;
+      }
+    }
+  }
+
+  function formatDurationCn(hours) {
+    if (hours <= 0) return "已到期";
+    const totalMins = Math.round(hours * 60);
+    const d = Math.floor(totalMins / (24 * 60));
+    const rem = totalMins % (24 * 60);
+    const h = Math.floor(rem / 60);
+    const m = rem % 60;
+    const parts = [];
+    if (d > 0) parts.push(`${d}天`);
+    if (h > 0 || d > 0) parts.push(`${h}小时`);
+    if (m > 0) parts.push(`${m}分`);
+    return parts.length ? parts.join("") : "0分";
+  }
+
+  function classifyMoneyness(spot, strike, opt) {
+    if (Math.abs(spot - strike) / strike <= 0.0025) return "ATM";
+    if (opt === "call") return spot > strike ? "ITM" : "OTM";
+    return spot < strike ? "ITM" : "OTM";
+  }
+
+  function updateBadge(el, m) {
+    el.textContent = m;
+    el.className = "badge " + (m === "ITM" ? "badge-itm" : m === "ATM" ? "badge-atm" : "badge-otm");
+  }
+
+  function computeSingle(spot, strike, tYears, iv, opt, rate, div, model) {
+    if (model === "american") {
+      return crrAmericanPriceAndGreeks(spot, strike, tYears, iv, opt, rate, div, 200);
+    }
+    return bsmPriceAndGreeks(spot, strike, tYears, iv, opt, rate, div);
+  }
+
+  function renderMarketCompare(inputId, outId, optType, fairValue, spot, strike, tYears, rate, div, model) {
+    const raw = $(inputId).value.trim();
+    const out = $(outId);
+    if (!raw) {
+      out.innerHTML = '<span class="c-muted">输入市场报价可计算价差与隐含 IV</span>';
+      return;
+    }
+    const mkt = Number(raw);
+    if (!Number.isFinite(mkt) || mkt < 0) {
+      out.innerHTML = '<span class="c-rose">请输入有效的非负价格</span>';
+      return;
+    }
+    const diff = mkt - fairValue;
+    const diffLabel =
+      diff > 1e-4
+        ? `<span class="c-rose">市场高估 +$${diff.toFixed(4)}</span>`
+        : diff < -1e-4
+          ? `<span class="c-emerald">市场低估 $${diff.toFixed(4)}</span>`
+          : '<span class="c-cyan">价格公平 ($0.0000)</span>';
+
+    let ivText;
+    try {
+      const solved = impliedVolatility(mkt, spot, strike, tYears, optType, rate, div, model, 200);
+      ivText = `反推 IV: <strong class="c-cyan">${(solved * 100).toFixed(2)}%</strong>`;
+    } catch (err) {
+      ivText = `<span class="c-amber">${err.message}</span>`;
+    }
+    out.innerHTML = `<span>${diffLabel}</span><span>${ivText}</span>`;
+  }
+
+  function renderDecayChart(spot, strike, hoursRem, iv, rate, div, model, valMs, tz) {
+    const svg = $("decaySvg");
+    const tooltip = $("decayTooltip");
+    const width = 840;
+    const height = 310;
+    const padL = 58;
+    const padR = 24;
+    const padT = 22;
+    const padB = 38;
+    const plotW = width - padL - padR;
+    const plotH = height - padT - padB;
+
+    const totalHours = Math.max(hoursRem, 0);
+    const steps = totalHours <= 0 ? 1 : Math.min(Math.max(Math.round(totalHours), 24), 72);
+    const cIntr = Math.max(spot - strike, 0);
+    const pIntr = Math.max(strike - spot, 0);
+    const pts = [];
+
+    for (let i = 0; i <= steps; i += 1) {
+      const frac = totalHours <= 0 ? 0 : 1.0 - i / steps;
+      const hrs = totalHours * frac;
+      const tY = hrs / HOURS_PER_YEAR;
+      const c = computeSingle(spot, strike, tY, iv, "call", rate, div, model);
+      const p = computeSingle(spot, strike, tY, iv, "put", rate, div, model);
+      const tsMs = valMs + (totalHours - hrs) * 3600000;
+      pts.push({
+        hrs,
+        label: formatPartsDateTime(getZonedParts(tsMs, tz)),
+        cPrice: c.price,
+        cTime: Math.max(c.price - cIntr, 0),
+        pPrice: p.price,
+        pTime: Math.max(p.price - pIntr, 0),
+      });
+    }
+    state.decayPoints = pts;
+
+    let maxY = 0.01;
+    for (let i = 0; i < pts.length; i += 1) {
+      maxY = Math.max(maxY, pts[i].cPrice, pts[i].pPrice);
+    }
+    maxY *= 1.12;
+
+    const xAt = (hrs) => {
+      if (totalHours <= 0) return padL + plotW * 0.5;
+      return padL + ((totalHours - hrs) / totalHours) * plotW;
+    };
+    const yAt = (v) => padT + plotH - (v / maxY) * plotH;
+
+    const poly = (getter) =>
+      pts.map((pt, idx) => `${idx === 0 ? "M" : "L"}${xAt(pt.hrs).toFixed(2)},${yAt(getter(pt)).toFixed(2)}`).join(" ");
+
+    let gridLines = "";
+    for (let g = 0; g <= 4; g += 1) {
+      const yVal = (maxY * g) / 4;
+      const y = yAt(yVal).toFixed(1);
+      gridLines += `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="#253349" stroke-width="1" />`;
+      gridLines += `<text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" fill="#647694" font-size="11" font-family="monospace">$${yVal.toFixed(2)}</text>`;
+    }
+
+    let xTicks = "";
+    const tickCount = 5;
+    for (let k = 0; k <= tickCount; k += 1) {
+      const hrs = totalHours * (1 - k / tickCount);
+      const x = xAt(hrs).toFixed(1);
+      xTicks += `<text x="${x}" y="${height - 12}" text-anchor="middle" fill="#647694" font-size="11" font-family="monospace">${hrs.toFixed(1)}h</text>`;
+    }
+
+    svg.innerHTML = `
+      ${gridLines}
+      ${xTicks}
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${height - padB}" stroke="#344766" stroke-width="1" />
+      <line x1="${padL}" y1="${height - padB}" x2="${width - padR}" y2="${height - padB}" stroke="#344766" stroke-width="1" />
+      <path d="${poly((d) => d.cTime)}" fill="none" stroke="#10b981" stroke-opacity="0.45" stroke-width="1.6" stroke-dasharray="5,4" />
+      <path d="${poly((d) => d.pTime)}" fill="none" stroke="#f43f5e" stroke-opacity="0.45" stroke-width="1.6" stroke-dasharray="5,4" />
+      <path d="${poly((d) => d.cPrice)}" fill="none" stroke="#10b981" stroke-width="2.4" />
+      <path d="${poly((d) => d.pPrice)}" fill="none" stroke="#f43f5e" stroke-width="2.4" />
+      <line id="hoverGuide" x1="-10" y1="${padT}" x2="-10" y2="${height - padB}" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3,3" visibility="hidden" />
+      <circle id="hoverDotC" cx="-10" cy="-10" r="4" fill="#10b981" visibility="hidden" />
+      <circle id="hoverDotP" cx="-10" cy="-10" r="4" fill="#f43f5e" visibility="hidden" />
+    `;
+
+    svg.onmousemove = (evt) => {
+      if (!state.decayPoints.length) return;
+      const rect = svg.getBoundingClientRect();
+      const relX = ((evt.clientX - rect.left) / rect.width) * width;
+      const clamped = Math.min(Math.max(relX, padL), width - padR);
+      const fracFromStart = (clamped - padL) / plotW;
+      const idx = Math.min(
+        state.decayPoints.length - 1,
+        Math.max(0, Math.round(fracFromStart * (state.decayPoints.length - 1)))
+      );
+      const pt = state.decayPoints[idx];
+      const gx = xAt(pt.hrs);
+
+      const guide = $("hoverGuide");
+      const dotC = $("hoverDotC");
+      const dotP = $("hoverDotP");
+      if (guide) {
+        guide.setAttribute("x1", gx);
+        guide.setAttribute("x2", gx);
+        guide.setAttribute("visibility", "visible");
+      }
+      if (dotC) {
+        dotC.setAttribute("cx", gx);
+        dotC.setAttribute("cy", yAt(pt.cPrice));
+        dotC.setAttribute("visibility", "visible");
+      }
+      if (dotP) {
+        dotP.setAttribute("cx", gx);
+        dotP.setAttribute("cy", yAt(pt.pPrice));
+        dotP.setAttribute("visibility", "visible");
+      }
+
+      tooltip.style.display = "block";
+      tooltip.innerHTML = `
+        <div class="c-cyan" style="margin-bottom:4px;">${pt.label} (剩余 ${pt.hrs.toFixed(1)}h)</div>
+        <div>Call: <strong class="c-emerald">$${pt.cPrice.toFixed(4)}</strong> <span class="c-muted">(时值 $${pt.cTime.toFixed(4)})</span></div>
+        <div>Put:  <strong class="c-rose">$${pt.pPrice.toFixed(4)}</strong> <span class="c-muted">(时值 $${pt.pTime.toFixed(4)})</span></div>
+      `;
+      const pxX = evt.clientX - rect.left;
+      const pxY = evt.clientY - rect.top;
+      tooltip.style.left = (pxX > rect.width * 0.65 ? pxX - 205 : pxX + 14) + "px";
+      tooltip.style.top = Math.max(8, pxY - 40) + "px";
+    };
+
+    svg.onmouseleave = () => {
+      tooltip.style.display = "none";
+      const guide = $("hoverGuide");
+      const dotC = $("hoverDotC");
+      const dotP = $("hoverDotP");
+      if (guide) guide.setAttribute("visibility", "hidden");
+      if (dotC) dotC.setAttribute("visibility", "hidden");
+      if (dotP) dotP.setAttribute("visibility", "hidden");
+    };
+  }
+
+  function renderMatrix(spot, strike, hoursRem, iv, rate, div, model) {
+    const tbl = $("matrixTable");
+    const spotPcts = [-0.05, -0.02, -0.01, 0, 0.01, 0.02, 0.05];
+    const spots = spotPcts.map((p) => spot * (1 + p));
+
+    const valAt = (s, tY, v) => {
+      if (state.matOpt === "straddle") {
+        return (
+          computeSingle(s, strike, tY, v, "call", rate, div, model).price +
+          computeSingle(s, strike, tY, v, "put", rate, div, model).price
+        );
+      }
+      return computeSingle(s, strike, tY, v, state.matOpt, rate, div, model).price;
+    };
+
+    let cols;
+    let colHeaders;
+    let baseColIdx;
+
+    if (state.matMode === "spot_time") {
+      const fracs = [1.0, 0.75, 0.5, 0.25, 0.1, 0.0];
+      cols = fracs.map((f) => hoursRem * f);
+      colHeaders = cols.map((h) => `${h.toFixed(1)}h`);
+      baseColIdx = 0;
+    } else {
+      const shifts = [-0.1, -0.05, 0, 0.05, 0.1];
+      cols = shifts.map((sh) => Math.max(iv + sh, 0.005));
+      colHeaders = cols.map((v) => `${(v * 100).toFixed(1)}%`);
+      baseColIdx = 2;
+    }
+
+    let html = `<thead><tr><th>现价 S \\ ${state.matMode === "spot_time" ? "剩余小时" : "IV"}</th>`;
+    colHeaders.forEach((h) => {
+      html += `<th>${h}</th>`;
+    });
+    html += "</tr></thead><tbody>";
+
+    spots.forEach((s, rIdx) => {
+      const pctLabel = spotPcts[rIdx] === 0 ? " (现价)" : ` (${spotPcts[rIdx] > 0 ? "+" : ""}${(spotPcts[rIdx] * 100).toFixed(0)}%)`;
+      html += `<tr class="${rIdx === 3 ? "highlight-row" : ""}"><td>$${s.toFixed(2)}${pctLabel}</td>`;
+      cols.forEach((cVal, cIdx) => {
+        const tY = state.matMode === "spot_time" ? cVal / HOURS_PER_YEAR : hoursRem / HOURS_PER_YEAR;
+        const vUse = state.matMode === "spot_time" ? iv : cVal;
+        const px = valAt(s, tY, vUse);
+        const isCenter = rIdx === 3 && cIdx === baseColIdx;
+        html += `<td class="${isCenter ? "highlight-cell" : ""}">$${px.toFixed(4)}</td>`;
+      });
+      html += "</tr>";
+    });
+    html += "</tbody>";
+    tbl.innerHTML = html;
+  }
+
+  function autoStrikeStep(spot) {
+    if (spot < 30) return 0.5;
+    if (spot < 100) return 1.0;
+    if (spot < 250) return 2.5;
+    if (spot < 1000) return 5.0;
+    return 10.0;
+  }
+
+  function renderStrikeLadder(spot, strike, tYears, iv, rate, div, model) {
+    const tbl = $("ladderTable");
+    const step = autoStrikeStep(spot);
+    const strikes = [];
+    for (let i = -5; i <= 5; i += 1) {
+      const k = Math.max(strike + i * step, 0.01);
+      strikes.push(Number(k.toFixed(4)));
+    }
+
+    let html = `<thead><tr>
+      <th>行权价 K</th>
+      <th>Call 理论价</th>
+      <th>Call 内在/时间</th>
+      <th>Call Δ</th>
+      <th>Call θ/h</th>
+      <th>Put 理论价</th>
+      <th>Put 内在/时间</th>
+      <th>Put Δ</th>
+      <th>Put θ/h</th>
+    </tr></thead><tbody>`;
+
+    strikes.forEach((k) => {
+      const c = computeSingle(spot, k, tYears, iv, "call", rate, div, model);
+      const p = computeSingle(spot, k, tYears, iv, "put", rate, div, model);
+      const cIntr = Math.max(spot - k, 0);
+      const pIntr = Math.max(k - spot, 0);
+      const isSelected = Math.abs(k - strike) < 1e-6;
+      html += `<tr class="${isSelected ? "highlight-row" : ""}">
+        <td>$${k.toFixed(2)}${isSelected ? " ★" : ""}</td>
+        <td class="c-emerald">$${c.price.toFixed(4)}</td>
+        <td class="c-muted">$${cIntr.toFixed(2)} / $${Math.max(c.price - cIntr, 0).toFixed(2)}</td>
+        <td>${c.delta >= 0 ? "+" : ""}${c.delta.toFixed(3)}</td>
+        <td>${c.theta_per_hour.toFixed(4)}</td>
+        <td class="c-rose">$${p.price.toFixed(4)}</td>
+        <td class="c-muted">$${pIntr.toFixed(2)} / $${Math.max(p.price - pIntr, 0).toFixed(2)}</td>
+        <td>${p.delta.toFixed(3)}</td>
+        <td>${p.theta_per_hour.toFixed(4)}</td>
+      </tr>`;
+    });
+    html += "</tbody>";
+    tbl.innerHTML = html;
+  }
+
+  function renderMarketSummary() {
+    const data = state.marketData || EMBEDDED_US_MARKET_SNAPSHOT;
+    const curve = data.risk_free_curve;
+    const eq = data.equity;
+
+    const shortLabels = { SOFR: "O/N", DGS1MO: "1M", DGS3MO: "3M", DGS6MO: "6M", DGS1: "1Y" };
+    $("curveSummaryHeader").textContent = `美国国债曲线 (${curve.source} · ${curve.as_of || "--"}):`;
+    $("curvePills").innerHTML = (curve.points || [])
+      .map((pt) => {
+        const tag = shortLabels[pt.series_id] || pt.label;
+        return `<span class="curve-pill" title="名义 ${(pt.nominal_yield * 100).toFixed(2)}%">${tag} ${(pt.continuous_rate * 100).toFixed(2)}%</span>`;
+      })
+      .join("");
+
+    const nextEx = eq.next_ex_div_date ? ` · 下次除息 ${eq.next_ex_div_date}${eq.next_ex_div_estimated ? "(估)" : ""}` : "";
+    $("divSummaryText").textContent =
+      `${eq.symbol} 现价 $${Number(eq.spot).toFixed(2)} · TTM分红 $${Number(eq.ttm_cash_dividend).toFixed(3)}/股 · ` +
+      `连续 q=${(Number(eq.continuous_dividend_yield) * 100).toFixed(2)}%${nextEx}`;
+
+    document.querySelectorAll("[data-symbol-chip]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-symbol-chip") === eq.symbol);
+    });
+  }
+
+  function applyMarketSnapshot(data, options = {}) {
+    state.marketData = data;
+    const eq = data.equity;
+    const prevSpot = Number($("spotInput").value);
+    const prevStrike = Number($("strikeInput").value);
+    const wasAtm = Number.isFinite(prevSpot) && Number.isFinite(prevStrike) && Math.abs(prevSpot - prevStrike) <= 0.6;
+
+    if (eq && Number.isFinite(Number(eq.spot)) && Number(eq.spot) > 0) {
+      const newSpot = Number(eq.spot);
+      $("spotInput").value = newSpot.toFixed(2);
+      if (options.resetStrikeToAtm || wasAtm) {
+        $("strikeInput").value = newSpot.toFixed(2);
+      }
+      state.lastSyncedSpot = newSpot;
+    }
+
+    if (eq && Number.isFinite(Number(eq.continuous_dividend_yield))) {
+      const qPct = Number(eq.continuous_dividend_yield) * 100.0;
+      state.syncedDivPct = qPct;
+      $("divInput").value = qPct.toFixed(4);
+    }
+
+    if (eq && eq.symbol) {
+      $("symbolInput").value = eq.symbol;
+    }
+
+    const badge = $("syncStatusBadge");
+    if (options.offlineNotice) {
+      badge.textContent = "离线缓存基准";
+      badge.className = "mono c-amber";
+      $("syncHintText").textContent = options.offlineNotice;
+    } else if (data.stale) {
+      badge.textContent = "降级缓存";
+      badge.className = "mono c-amber";
+      $("syncHintText").textContent = (data.warnings && data.warnings[0]) || "部分数据源使用本地缓存";
+    } else {
+      badge.textContent = data.from_cache ? "本地缓存(6h内)" : "已同步最新";
+      badge.className = "mono c-emerald";
+      $("syncHintText").textContent = data.warnings && data.warnings.length ? data.warnings[0] : "";
+    }
+
+    renderMarketSummary();
+  }
+
+  async function syncLiveMarket(symbolRaw, force = true) {
+    const sym = (symbolRaw || $("symbolInput").value || "QQQ").trim().toUpperCase() || "QQQ";
+    $("symbolInput").value = sym;
+
+    if (window.location.protocol === "file:") {
+      if (sym === "QQQ") {
+        applyMarketSnapshot(EMBEDDED_US_MARKET_SNAPSHOT, {
+          offlineNotice: "离线文件模式：已载入美债与 QQQ 内置基准；运行 python option_pricer.py --serve 可一键实时同步",
+          resetStrikeToAtm: true,
+        });
+      } else {
+        $("syncStatusBadge").textContent = "需启动 --serve";
+        $("syncStatusBadge").className = "mono c-amber";
+        $("syncHintText").textContent = `当前为 file:// 离线打开模式，实时拉取 ${sym} 请运行: python option_pricer.py --serve`;
+      }
+      recalculate();
+      return;
+    }
+
+    const btn = $("syncBtn");
+    btn.disabled = true;
+    btn.textContent = "同步中...";
+    try {
+      const resp = await fetch(`/api/market-data?symbol=${encodeURIComponent(sym)}&force=${force ? 1 : 0}`);
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
+      const data = await resp.json();
+      if (data.error) {
+        throw new Error(data.error);
+      }
+      applyMarketSnapshot(data, { resetStrikeToAtm: true });
+    } catch (err) {
+      $("syncStatusBadge").textContent = "同步失败";
+      $("syncStatusBadge").className = "mono c-rose";
+      $("syncHintText").textContent = `实时同步异常 (${err.message})，当前沿用页面已有参数`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "同步实时 r & q";
+      recalculate();
+    }
+  }
+
+  function recalculate() {
+    const errBanner = $("inputErrorBanner");
+    errBanner.style.display = "none";
+
+    const spot = Number($("spotInput").value);
+    const strike = Number($("strikeInput").value);
+    const ivPct = Number($("ivInput").value);
+    const divPct = Number($("divInput").value);
+    const mult = Number($("multInput").value);
+    const tz = $("tzSelect").value;
+
+    $("atmHint").textContent = `ATM = $${Number.isFinite(spot) && spot > 0 ? spot.toFixed(2) : "--"}`;
+    $("atmBtn").classList.toggle("active", Number.isFinite(spot) && Number.isFinite(strike) && Math.abs(spot - strike) < 1e-6);
+    if (Number.isFinite(ivPct)) {
+      $("ivReadout").textContent = `${ivPct.toFixed(2)}%`;
+    }
+
+    const valMs = getValuationUtcMs(tz);
+    const expMs = getExpiryUtcMs(tz);
+    if (expMs === null || !Number.isFinite(expMs)) {
+      errBanner.textContent = "请选择有效的到期日期与小时。";
+      errBanner.style.display = "block";
+      return;
+    }
+
+    const valParts = getZonedParts(valMs, tz);
+    const expParts = getZonedParts(expMs, tz);
+    $("realtimeValText").textContent = `当前估值时间: ${formatPartsDateTime(valParts)}`;
+
+    const diffMs = Math.max(expMs - valMs, 0);
+    const hoursRem = diffMs / 3600000.0;
+    const tYears = hoursRem / HOURS_PER_YEAR;
+
+    if ($("autoTermRateCheck").checked && state.marketData && state.marketData.risk_free_curve) {
+      const matched = interpolateYieldCurve(state.marketData.risk_free_curve.points, tYears);
+      $("rateInput").value = (matched.continuous_rate * 100.0).toFixed(4);
+      $("matchedTenorHint").textContent = `匹配期限: ${matched.matched_tenor_desc} (${(matched.continuous_rate * 100).toFixed(2)}%)`;
+    } else {
+      $("matchedTenorHint").textContent = "当前为手动指定无风险利率";
+    }
+
+    const ratePct = Number($("rateInput").value);
+
+    // Ex-dividend timing notice
+    const eq = state.marketData && state.marketData.equity;
+    const expDateStr = formatPartsDate(expParts);
+    const exAlert = $("exDivAlert");
+    if (eq && eq.next_ex_div_date && expDateStr < eq.next_ex_div_date) {
+      exAlert.style.display = "block";
+      $("exDivAlertText").textContent =
+        `到期日 (${expDateStr}) 早于 ${eq.symbol} 预计下次除息日 (${eq.next_ex_div_date})，到期前无现金分红。`;
+      if (Number.isFinite(divPct) && divPct <= 1e-6 && state.syncedDivPct > 0) {
+        $("toggleZeroDivBtn").textContent = `恢复 TTM 股息率 q (${state.syncedDivPct.toFixed(4)}%)`;
+      } else {
+        $("toggleZeroDivBtn").textContent = "本次到期前无除息 -> 暂设 q=0%";
+      }
+    } else {
+      exAlert.style.display = "none";
+    }
+
+    if (!Number.isFinite(spot) || spot <= 0 || !Number.isFinite(strike) || strike <= 0) {
+      errBanner.textContent = "股票现价和行权价必须大于 0。";
+      errBanner.style.display = "block";
+      return;
+    }
+    if (!Number.isFinite(ivPct) || ivPct < 0) {
+      errBanner.textContent = "隐含波动率 IV 必须是非负数。";
+      errBanner.style.display = "block";
+      return;
+    }
+    if (!Number.isFinite(ratePct) || !Number.isFinite(divPct) || !Number.isFinite(mult) || mult <= 0) {
+      errBanner.textContent = "请检查利率、股息率和合约乘数（乘数必须 > 0）。";
+      errBanner.style.display = "block";
+      return;
+    }
+
+    const iv = ivPct / 100.0;
+    const rate = ratePct / 100.0;
+    const div = divPct / 100.0;
+
+    const banner = $("timeBanner");
+    banner.classList.toggle("expired", hoursRem <= 0);
+    $("remSummary").textContent = hoursRem <= 0 ? "已到期 (0.00 小时)" : `剩余 ${hoursRem.toFixed(2)} 小时 (${formatDurationCn(hoursRem)})`;
+    $("tYearsDisplay").textContent = `T = ${tYears.toFixed(6)} 年`;
+    $("clockWindowDisplay").textContent = `${formatPartsDateTime(valParts)} -> ${formatPartsDateTime(expParts)}`;
+
+    const callEuro = bsmPriceAndGreeks(spot, strike, tYears, iv, "call", rate, div);
+    const putEuro = bsmPriceAndGreeks(spot, strike, tYears, iv, "put", rate, div);
+    const callAmer = crrAmericanPriceAndGreeks(spot, strike, tYears, iv, "call", rate, div, 200);
+    const putAmer = crrAmericanPriceAndGreeks(spot, strike, tYears, iv, "put", rate, div, 200);
+
+    const c = state.model === "american" ? callAmer : callEuro;
+    const p = state.model === "american" ? putAmer : putEuro;
+
+    const cIntr = Math.max(spot - strike, 0);
+    const pIntr = Math.max(strike - spot, 0);
+    const cTime = Math.max(c.price - cIntr, 0);
+    const pTime = Math.max(p.price - pIntr, 0);
+    const move1sd = tYears > 0 ? spot * iv * Math.sqrt(tYears) : 0;
+
+    // Update Call card
+    updateBadge($("callMoneyness"), classifyMoneyness(spot, strike, "call"));
+    $("callPrice").textContent = `$${c.price.toFixed(4)}`;
+    $("callContract").textContent = `合约: $${(c.price * mult).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const cEarly = Math.max(callAmer.price - callEuro.price, 0);
+    $("callEarlyEx").textContent = `美式溢价: $${cEarly.toFixed(4)}`;
+    $("callEarlyEx").className = cEarly > 0.0001 ? "mono c-amber" : "c-muted mono";
+    $("callIntrinsic").textContent = `$${cIntr.toFixed(4)}`;
+    $("callTimeVal").textContent = `$${cTime.toFixed(4)}`;
+    const cPct = c.price > 1e-9 ? Math.min(100, (cIntr / c.price) * 100) : 0;
+    $("callIntBar").style.width = `${cPct.toFixed(1)}%`;
+    $("callTimeBar").style.width = `${(100 - cPct).toFixed(1)}%`;
+    $("callBE").textContent = `$${(strike + c.price).toFixed(2)}`;
+    $("callProb").textContent = `${(c.prob_itm * 100).toFixed(2)}%`;
+    $("callMove").textContent = `±$${move1sd.toFixed(2)}`;
+    $("callDelta").textContent = `${c.delta >= 0 ? "+" : ""}${c.delta.toFixed(4)}`;
+    $("callGamma").textContent = c.gamma.toFixed(6);
+    $("callVega").textContent = `${c.vega >= 0 ? "+" : ""}${c.vega.toFixed(4)}`;
+    $("callThetaDay").textContent = c.theta_per_day.toFixed(4);
+    $("callThetaHr").textContent = c.theta_per_hour.toFixed(5);
+    $("callRho").textContent = `${c.rho >= 0 ? "+" : ""}${c.rho.toFixed(4)}`;
+
+    // Update Put card
+    updateBadge($("putMoneyness"), classifyMoneyness(spot, strike, "put"));
+    $("putPrice").textContent = `$${p.price.toFixed(4)}`;
+    $("putContract").textContent = `合约: $${(p.price * mult).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const pEarly = Math.max(putAmer.price - putEuro.price, 0);
+    $("putEarlyEx").textContent = `美式溢价: $${pEarly.toFixed(4)}`;
+    $("putEarlyEx").className = pEarly > 0.0001 ? "mono c-amber" : "c-muted mono";
+    $("putIntrinsic").textContent = `$${pIntr.toFixed(4)}`;
+    $("putTimeVal").textContent = `$${pTime.toFixed(4)}`;
+    const pPct = p.price > 1e-9 ? Math.min(100, (pIntr / p.price) * 100) : 0;
+    $("putIntBar").style.width = `${pPct.toFixed(1)}%`;
+    $("putTimeBar").style.width = `${(100 - pPct).toFixed(1)}%`;
+    $("putBE").textContent = `$${Math.max(strike - p.price, 0).toFixed(2)}`;
+    $("putProb").textContent = `${(p.prob_itm * 100).toFixed(2)}%`;
+    $("putMove").textContent = `±$${move1sd.toFixed(2)}`;
+    $("putDelta").textContent = p.delta.toFixed(4);
+    $("putGamma").textContent = p.gamma.toFixed(6);
+    $("putVega").textContent = `${p.vega >= 0 ? "+" : ""}${p.vega.toFixed(4)}`;
+    $("putThetaDay").textContent = p.theta_per_day.toFixed(4);
+    $("putThetaHr").textContent = p.theta_per_hour.toFixed(5);
+    $("putRho").textContent = p.rho.toFixed(4);
+
+    // Straddle strip
+    const straddlePx = c.price + p.price;
+    const straddleTV = cTime + pTime;
+    $("straddlePrice").textContent = `$${straddlePx.toFixed(4)}`;
+    $("straddleTimeVal").textContent = `$${straddleTV.toFixed(4)}`;
+    $("straddleContract").textContent = `$${(straddlePx * mult).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const sDelta = c.delta + p.delta;
+    $("straddleDelta").textContent = `${sDelta >= 0 ? "+" : ""}${sDelta.toFixed(4)}`;
+    $("straddleThetaHr").textContent = (c.theta_per_hour + p.theta_per_hour).toFixed(5);
+    $("straddleVega").textContent = `+${(c.vega + p.vega).toFixed(4)}`;
+    $("straddleBE").textContent = `盈亏平衡区间: $${Math.max(strike - straddlePx, 0).toFixed(2)} ~ $${(strike + straddlePx).toFixed(2)}`;
+
+    // Market price comparison
+    renderMarketCompare("mktCallInput", "mktCallOut", "call", c.price, spot, strike, tYears, rate, div, state.model);
+    renderMarketCompare("mktPutInput", "mktPutOut", "put", p.price, spot, strike, tYears, rate, div, state.model);
+
+    // Analytics panels
+    renderDecayChart(spot, strike, hoursRem, iv, rate, div, state.model, valMs, tz);
+    renderMatrix(spot, strike, hoursRem, iv, rate, div, state.model);
+    renderStrikeLadder(spot, strike, tYears, iv, rate, div, state.model);
+  }
+
+  function initEvents() {
+    ["spotInput", "strikeInput", "divInput", "multInput", "expDateInput", "expHourSelect", "valDateInput", "valHourSelect", "valMinSelect", "mktCallInput", "mktPutInput"].forEach((id) => {
+      $(id).addEventListener("input", recalculate);
+      $(id).addEventListener("change", recalculate);
+    });
+
+    $("rateInput").addEventListener("input", () => {
+      $("autoTermRateCheck").checked = false;
+      recalculate();
+    });
+    $("rateInput").addEventListener("change", recalculate);
+
+    $("autoTermRateCheck").addEventListener("change", recalculate);
+
+    $("syncBtn").addEventListener("click", () => {
+      syncLiveMarket($("symbolInput").value, true);
+    });
+
+    $("symbolInput").addEventListener("keydown", (evt) => {
+      if (evt.key === "Enter") {
+        evt.preventDefault();
+        syncLiveMarket($("symbolInput").value, true);
+      }
+    });
+
+    document.querySelectorAll("[data-symbol-chip]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const sym = btn.getAttribute("data-symbol-chip");
+        $("symbolInput").value = sym;
+        syncLiveMarket(sym, false);
+      });
+    });
+
+    $("toggleZeroDivBtn").addEventListener("click", () => {
+      const curDiv = Number($("divInput").value);
+      if (Number.isFinite(curDiv) && curDiv > 1e-6) {
+        $("divInput").value = "0";
+      } else if (state.syncedDivPct > 0) {
+        $("divInput").value = state.syncedDivPct.toFixed(4);
+      }
+      recalculate();
+    });
+
+    $("ivInput").addEventListener("input", () => {
+      const v = Number($("ivInput").value);
+      if (Number.isFinite(v)) {
+        $("ivSlider").value = String(Math.min(Math.max(v, 1), 200));
+      }
+      recalculate();
+    });
+
+    $("ivSlider").addEventListener("input", () => {
+      $("ivInput").value = $("ivSlider").value;
+      recalculate();
+    });
+
+    $("atmBtn").addEventListener("click", () => {
+      $("strikeInput").value = $("spotInput").value;
+      recalculate();
+    });
+
+    document.querySelectorAll("[data-strike-delta]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cur = Number($("strikeInput").value) || 0;
+        const delta = Number(btn.getAttribute("data-strike-delta"));
+        $("strikeInput").value = String(Math.max(cur + delta, 0.5));
+        recalculate();
+      });
+    });
+
+    document.querySelectorAll("[data-model]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-model]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.model = btn.getAttribute("data-model");
+        recalculate();
+      });
+    });
+
+    document.querySelectorAll("[data-exp-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        applyExpiryPreset(btn.getAttribute("data-exp-preset"));
+        recalculate();
+      });
+    });
+
+    $("tzSelect").addEventListener("change", () => {
+      const tz = $("tzSelect").value;
+      if (!$("realtimeCheck").checked) {
+        const p = getZonedParts(Date.now(), tz);
+        $("valDateInput").value = formatPartsDate(p);
+        $("valHourSelect").value = String(p.hour);
+        $("valMinSelect").value = String(p.minute);
+      }
+      recalculate();
+    });
+
+    $("realtimeCheck").addEventListener("change", () => {
+      const checked = $("realtimeCheck").checked;
+      $("customValWrap").style.display = checked ? "none" : "grid";
+      if (!checked) {
+        const p = getZonedParts(Date.now(), $("tzSelect").value);
+        $("valDateInput").value = formatPartsDate(p);
+        $("valHourSelect").value = String(p.hour);
+        $("valMinSelect").value = String(p.minute);
+      }
+      recalculate();
+    });
+
+    document.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-tab]").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        state.activeTab = btn.getAttribute("data-tab");
+        $(`tab-${state.activeTab}`).classList.add("active");
+      });
+    });
+
+    document.querySelectorAll("[data-mat-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-mat-mode]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.matMode = btn.getAttribute("data-mat-mode");
+        recalculate();
+      });
+    });
+
+    document.querySelectorAll("[data-mat-opt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-mat-opt]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.matOpt = btn.getAttribute("data-mat-opt");
+        recalculate();
+      });
+    });
+  }
+
+  function bootstrap() {
+    populateTimeDropdowns();
+    const tz = $("tzSelect").value;
+    const p = getZonedParts(Date.now(), tz);
+    $("valDateInput").value = formatPartsDate(p);
+    $("valHourSelect").value = String(p.hour);
+    $("valMinSelect").value = String(p.minute);
+    applyExpiryPreset("nextTrading16");
+    applyMarketSnapshot(EMBEDDED_US_MARKET_SNAPSHOT, {
+      resetStrikeToAtm: true,
+      offlineNotice: window.location.protocol === "file:"
+        ? "离线文件模式：已载入美债与 QQQ 内置基准；运行 python option_pricer.py --serve 可一键实时同步"
+        : "",
+    });
+    initEvents();
+    recalculate();
+    if (window.location.protocol !== "file:") {
+      syncLiveMarket("QQQ", false);
+    }
+    setInterval(() => {
+      if ($("realtimeCheck").checked) {
+        recalculate();
+      }
+    }, 10000);
+  }
+
+  bootstrap();
+})();
+// === UI_CONTROLLER_END ===
+  </script>
+</body>
+</html>

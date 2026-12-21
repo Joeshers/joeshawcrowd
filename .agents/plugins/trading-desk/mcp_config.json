@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "trading-desk": {
+      "command": "E:\\python\\python.exe",
+      "args": ["e:\\nasdq\\trading_sys\\mcp_bridge.py"],
+      "env": {
+        "TRADING_DAEMON_HOST": "127.0.0.1",
+        "TRADING_DAEMON_PORT": "8787"
+      }
+    }
+  }
+}

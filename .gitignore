@@ -3,6 +3,8 @@
 *.pyo
 *.sqlite3*
 *.log
+data/*_guard_state.json
+journal/
+*.pdf
 .env
-trading_policy.toml
 .DS_Store
